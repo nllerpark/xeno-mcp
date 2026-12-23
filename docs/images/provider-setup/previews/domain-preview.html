@@ -1,0 +1,119 @@
+<!doctype html>
+<html lang="en"><head>
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src data:; style-src 'unsafe-inline'; form-action 'none'; base-uri 'none'">
+<style>
+  .capture-label { margin-left: auto; color: var(--soft); font-size: .78rem; font-weight: 600 }
+
+</style>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Domain setup · XENO</title>
+<style>
+:root {
+  color-scheme: light dark;
+  --page:#f8f7f3; --surface:#fffefb; --ink:#232225; --soft:#59565e; --line:#ddd9d3;
+  --field:#807a82; --tint:#efede8; --accent:#59409a; --brand:#29262d; --on-brand:#fffefb;
+  --focus:#6644b3; --ok-bg:#e5f2e9; --ok:#245b3d; --caution:#faefd9; --amber:#74460e;
+  --danger:#a12740; --danger-bg:#f9eaee;
+  --sans:system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;
+  --mono:ui-monospace,SFMono-Regular,Menlo,monospace;
+}
+@media (prefers-color-scheme:dark) {
+  :root {
+    --page:#151418; --surface:#1e1c22; --ink:#f0edf4; --soft:#bdb7c6; --line:#39353f;
+    --field:#81788d; --tint:#292531; --accent:#cfbbff; --brand:#d5c4ff; --on-brand:#231933;
+    --focus:#c9abff; --ok-bg:#23392d; --ok:#a8e4bf; --caution:#3c2e21; --amber:#ffd699;
+    --danger:#ffadc1; --danger-bg:#402732;
+  }
+}
+*,*::before,*::after { box-sizing:border-box }
+[hidden] { display:none !important }
+html { -webkit-text-size-adjust:100% }
+body { margin:0; background:var(--page); color:var(--ink); font:1rem/1.55 var(--sans) }
+h1,h2,h3 { line-height:1.2; letter-spacing:-.035em; margin:0; font-weight:650 }
+h1 { font-size:clamp(1.8rem,4.2vw,2.65rem); letter-spacing:-.055em }
+h2 { font-size:1.25rem }
+h3 { font-size:1.06rem }
+p,li,dd { overflow-wrap:anywhere }
+p { margin:.65rem 0 }
+a { color:var(--accent); text-underline-offset:.18em }
+a:hover { text-decoration-thickness:2px }
+:focus-visible { outline:3px solid var(--focus); outline-offset:3px }
+.skip-link { position:fixed; z-index:3; inset:.6rem auto auto .6rem; translate:0 -200%; padding:.65rem 1rem; background:var(--surface); border:1px solid var(--field); border-radius:.5rem }
+.skip-link:focus { translate:0 0 }
+.brand-bar { background:var(--surface); border-bottom:1px solid var(--line) }
+.brand-inner { max-width:1280px; min-height:64px; padding:0 clamp(1rem,4vw,2.5rem); margin:auto; display:flex; align-items:center; gap:.7rem }
+.wordmark { display:inline-flex; align-items:center; gap:.65rem; color:var(--ink); font-size:.92rem; font-weight:780; letter-spacing:.15em; text-decoration:none }
+.wordmark img { display:block; width:32px; height:32px }
+.brand-context { color:var(--soft); border-left:1px solid var(--line); padding-left:.7rem; font-size:.87rem }
+.shell { width:min(100%,1280px); margin-inline:auto; padding:0 max(clamp(1rem,4vw,2.5rem),env(safe-area-inset-right)) max(2.5rem,env(safe-area-inset-bottom)) max(clamp(1rem,4vw,2.5rem),env(safe-area-inset-left)) }
+.shell--form { max-width:720px; padding-top:clamp(1.4rem,7vw,4.5rem) }
+.shell--form h1 { font-size:clamp(1.65rem,5vw,2.2rem); margin-bottom:.85rem }
+.shell--form h2 { margin-top:1.15rem }
+.card,dialog { background:var(--surface); color:var(--ink); border:1px solid var(--line); border-radius:12px }
+.card { padding:clamp(1rem,3vw,1.5rem); min-width:0 }
+.card + .card { margin-top:1rem }
+hr { border:0; border-top:1px solid var(--line); margin:1.5rem 0 }
+form,fieldset,details,summary,article,section,.actions>* { min-width:0; max-width:100%; overflow-wrap:anywhere }
+fieldset { border:1px solid var(--line); border-radius:8px; margin:1rem 0; padding:.8rem }
+label { display:block; font-weight:620; margin-top:.85rem; font-size:.92rem; color:var(--ink) }
+input:not([type=hidden],[type=checkbox],[type=radio],[type=file]),select,textarea {
+  display:block; width:100%; min-width:0; max-width:100%; min-height:44px; font:400 1rem/1.4 var(--sans);
+  padding:.62rem .75rem; margin-top:.32rem; background:var(--surface); color:var(--ink); border:1px solid var(--field); border-radius:7px
+}
+input::placeholder,textarea::placeholder { color:var(--soft); opacity:1 }
+input[readonly] { background:var(--tint) }
+input[type=file] { display:block; width:100%; margin-top:.55rem; min-height:44px }
+input[type=file]::file-selector-button { min-height:44px; cursor:pointer; font:inherit; padding:.4rem .65rem; border-radius:7px; margin-right:.5rem; border:1px solid var(--field); background:var(--surface); color:var(--ink) }
+input[type=checkbox],input[type=radio] { accent-color:var(--accent); width:1.15rem; height:1.15rem; vertical-align:middle; margin:0 .28rem .12rem 0 }
+.actions { display:flex; align-items:center; flex-wrap:wrap; gap:.6rem; margin-top:1rem }
+button,.btn,.heading>a {
+  display:inline-flex; align-items:center; justify-content:center; gap:.4rem; min-height:44px; padding:.58rem .9rem;
+  background:var(--surface); color:var(--ink); border:1px solid var(--field); border-radius:7px;
+  font:650 .91rem/1.3 var(--sans); cursor:pointer; text-decoration:none; text-align:center; touch-action:manipulation;
+}
+button:hover:not(:disabled),.btn:hover,.heading>a:hover { box-shadow:inset 0 0 0 1px currentColor }
+.primary,.heading>a { background:var(--brand); border-color:var(--brand); color:var(--on-brand) }
+.danger { color:var(--danger); border-color:var(--danger) }
+button:disabled { opacity:.67; cursor:default }
+.warn,.badge-access,.notice,.err,.note,.ok { border:1px solid currentColor; border-radius:8px; padding:.65rem .9rem; margin:.85rem 0 }
+.warn { color:var(--amber); background:var(--caution) }
+.badge-access,.ok { color:var(--ok); background:var(--ok-bg) }
+.err { color:var(--danger); background:var(--danger-bg) }
+.note,.notice { color:var(--ink); background:var(--tint); border-color:var(--line) }
+code,kbd { padding:.13rem .32rem; border-radius:4px; background:var(--tint); color:var(--ink); font:.875em/1.5 var(--mono); overflow-wrap:anywhere }
+pre { background:var(--tint); padding:.85rem; border-radius:7px; overflow:auto; max-width:100% }
+pre code { padding:0; background:none }
+summary { min-height:44px; padding:.66rem 0; color:var(--accent); font-weight:620; cursor:pointer }
+summary:hover { text-decoration:underline; text-underline-offset:.18em }
+.muted,.lc-hint { color:var(--soft); font-size:.9rem }
+.lc-hint { font-weight:400; display:block }
+.check,.check-row { display:flex; gap:.55rem; align-items:flex-start; min-height:44px; font-weight:500 }
+.check input,.check-row input { flex:none; margin-top:.14rem }
+@media (max-width:560px) {
+  .shell--form .actions>*,.shell--form .actions>form>button { width:100% }
+}
+
+.choices{display:grid;gap:.7rem;margin-top:1.2rem}.choices button{width:100%}
+pre{font-size:.875rem;white-space:pre-wrap;overflow-wrap:anywhere;background:var(--tint);padding:1rem;border-radius:8px}
+textarea{width:100%;min-height:9rem}nav{margin-top:1.5rem}nav a+a{margin-left:1rem}
+</style></head>
+<body inert>
+<header class="brand-bar"><div class="brand-inner">
+<span class="wordmark"><img src="data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHdpZHRoPSIyNTYiIGhlaWdodD0iMjU2IiB2aWV3Qm94PSIwIDAgMjU2IDI1NiIgcm9sZT0iaW1nIiBhcmlhLWxhYmVsbGVkYnk9InRpdGxlIj4KICA8dGl0bGUgaWQ9InRpdGxlIj5YRU5PPC90aXRsZT4KICA8ZGVmcz4KICAgIDxsaW5lYXJHcmFkaWVudCBpZD0iYmFja2dyb3VuZCIgeDE9IjAiIHkxPSIwIiB4Mj0iMjU2IiB5Mj0iMjU2IiBncmFkaWVudFVuaXRzPSJ1c2VyU3BhY2VPblVzZSI+CiAgICAgIDxzdG9wIHN0b3AtY29sb3I9IiMxMDFiMzkiLz4KICAgICAgPHN0b3Agb2Zmc2V0PSIxIiBzdG9wLWNvbG9yPSIjMzAyMDVkIi8+CiAgICA8L2xpbmVhckdyYWRpZW50PgogICAgPGxpbmVhckdyYWRpZW50IGlkPSJuZXR3b3JrIiB4MT0iNjIiIHkxPSI2NSIgeDI9IjE5NCIgeTI9IjE5MSIgZ3JhZGllbnRVbml0cz0idXNlclNwYWNlT25Vc2UiPgogICAgICA8c3RvcCBzdG9wLWNvbG9yPSIjNTFmMGRiIi8+CiAgICAgIDxzdG9wIG9mZnNldD0iMSIgc3RvcC1jb2xvcj0iIzliOGNmZiIvPgogICAgPC9saW5lYXJHcmFkaWVudD4KICA8L2RlZnM+CiAgPHJlY3Qgd2lkdGg9IjI1NiIgaGVpZ2h0PSIyNTYiIHJ4PSI1NiIgZmlsbD0idXJsKCNiYWNrZ3JvdW5kKSIvPgogIDxwYXRoIGQ9Ik02MiA2NSAxMjggMTI4IDE5NCA2NSBNNjIgMTkxIDEyOCAxMjggMTk0IDE5MSBNNjIgNjVWMTA1IE0xOTQgNjVWMTA1IE02MiAxOTFWMTUxIE0xOTQgMTkxVjE1MSIKICAgICAgICBmaWxsPSJub25lIiBzdHJva2U9InVybCgjbmV0d29yaykiIHN0cm9rZS13aWR0aD0iMTciIHN0cm9rZS1saW5lY2FwPSJyb3VuZCIgc3Ryb2tlLWxpbmVqb2luPSJyb3VuZCIvPgogIDxnIGZpbGw9IiNkOWZmZjkiPgogICAgPGNpcmNsZSBjeD0iNjIiIGN5PSI2NSIgcj0iMTIiLz4KICAgIDxjaXJjbGUgY3g9IjE5NCIgY3k9IjY1IiByPSIxMiIvPgogICAgPGNpcmNsZSBjeD0iNjIiIGN5PSIxOTEiIHI9IjEyIi8+CiAgICA8Y2lyY2xlIGN4PSIxOTQiIGN5PSIxOTEiIHI9IjEyIi8+CiAgPC9nPgogIDxjaXJjbGUgY3g9IjEyOCIgY3k9IjEyOCIgcj0iMTUiIGZpbGw9IiNmZmYiLz4KPC9zdmc+Cg==" width="32" height="32" alt="">XENO</span>
+<span class="brand-context">Domain setup</span><span class="capture-label">Example instance</span></div></header>
+<main class="shell shell--form"><section class="card">
+<h1>Review your addresses</h1>
+<pre>{
+  &quot;version&quot;: 1,
+  &quot;publicOrigin&quot;: &quot;https://example.invalid&quot;,
+  &quot;adminOrigin&quot;: &quot;https://example.invalid&quot;,
+  &quot;mcpOrigin&quot;: &quot;https://example.invalid&quot;,
+  &quot;webAuthnRpId&quot;: &quot;example.invalid&quot;
+}</pre>
+<p>OAuth issuer <code>https://example.invalid</code><br>MCP resource <code>https://example.invalid/mcp</code></p>
+<p>Review the exact Zotero and Microsoft callbacks with each provider.</p><pre>https://example.invalid/admin/connections/zotero/callback
+https://example.invalid/admin/connections/microsoft/callback</pre>
+<p>Use <code>npm run setup:local -- --domains xeno.domains.json</code> for a new server.</p>
+<form method="post" action="/domains" autocomplete="off"><input type="hidden" name="path" value="self"><input type="hidden" name="mode" value="new"><input type="hidden" name="public" value="https://example.invalid"><button name="action" value="download">Download xeno.domains.json</button></form>
+<nav><a href="/domains">Start over</a><a href="/">Installer</a></nav>
+</section></main></body></html>

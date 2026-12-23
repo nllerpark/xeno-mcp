@@ -1,0 +1,21 @@
+{
+  "serviceId": "microsoft-graph",
+  "baseOrigin": "https://graph.microsoft.com",
+  "basePath": "/v1.0",
+  "auth": {
+    "type": "bearer",
+    "schemeName": "AccessToken",
+    "secretRef": "GRAPH_READ_TOKEN"
+  },
+  "allowWrite": false,
+  "allowDestructive": false,
+  "respectBackoffHeaders": true,
+  "operations": [
+    {
+      "operationKey": "GET /me",
+      "effect": "read",
+      "explicitWriteApproval": false,
+      "explicitDestructiveApproval": false
+    }
+  ]
+}

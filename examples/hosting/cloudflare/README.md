@@ -1,0 +1,5 @@
+# Cloudflare Workers with SQLite Durable Objects
+
+The runnable Worker definition is the repository's [root Wrangler configuration](../../../wrangler.jsonc). Supply an operator-owned Worker name, account and exact HTTPS origin. The stable `XENO_LEDGER` binding and `XenoLedgerDO` SQLite class hold enrollment, registry, grants and vault data. Follow the [fresh deployment and upgrade instructions](../../../docs/SELF_HOSTING.md) and preserve existing bindings and secret values when upgrading. The [legacy installer templates](../../../templates/deploy-to-cloudflare/README.md) remain at their established compatibility path.
+
+Local verification from the root uses `npm run build`, `npm test -- tests/browser-openapi-import.test.ts`, and `npm run worker:dry-run`. The browser test drives the production admin JavaScript against local workerd and SQLite Durable Objects. Deploy only in your authorized account after confirming the target. Cloud credentials are held by the operator's official deployment tool.

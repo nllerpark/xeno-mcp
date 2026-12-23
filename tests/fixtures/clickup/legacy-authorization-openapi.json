@@ -1,0 +1,173 @@
+{
+  "openapi": "3.1.0",
+  "info": {
+    "title": "ClickUp REST v2 combined profile",
+    "version": "2.0"
+  },
+  "servers": [
+    {
+      "url": "https://api.clickup.com/api"
+    }
+  ],
+  "security": [
+    {
+      "Authorization_Token": []
+    }
+  ],
+  "components": {
+    "securitySchemes": {
+      "Authorization_Token": {
+        "type": "apiKey",
+        "in": "header",
+        "name": "Authorization"
+      }
+    },
+    "schemas": {
+      "User": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "id": {
+            "type": "integer"
+          },
+          "username": {
+            "type": "string",
+            "maxLength": 256
+          },
+          "email": {
+            "type": "string",
+            "maxLength": 320
+          },
+          "color": {
+            "type": "string",
+            "maxLength": 64
+          },
+          "profilePicture": {
+            "type": "string",
+            "maxLength": 2048
+          },
+          "initials": {
+            "type": "string",
+            "maxLength": 64
+          },
+          "week_start_day": {
+            "type": "integer"
+          },
+          "global_font_support": {
+            "type": "boolean"
+          },
+          "timezeone": {
+            "type": "string",
+            "maxLength": 128
+          },
+          "timezone": {
+            "type": "string",
+            "maxLength": 128
+          }
+        }
+      }
+    }
+  },
+  "paths": {
+    "/v2/user": {
+      "get": {
+        "operationId": "GetAuthorizedUser",
+        "summary": "Get authorized user",
+        "responses": {
+          "200": {
+            "description": "User details",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "required": [
+                    "user"
+                  ],
+                  "properties": {
+                    "user": {
+                      "$ref": "#/components/schemas/User"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v2/team": {
+      "get": {
+        "operationId": "GetAuthorizedTeams",
+        "summary": "Get authorized workspaces",
+        "responses": {
+          "200": {
+            "description": "Workspace details",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "required": [
+                    "teams"
+                  ],
+                  "properties": {
+                    "teams": {
+                      "type": "array",
+                      "maxItems": 200,
+                      "items": {
+                        "type": "object",
+                        "additionalProperties": false,
+                        "required": [
+                          "id",
+                          "name",
+                          "color",
+                          "avatar",
+                          "members"
+                        ],
+                        "properties": {
+                          "id": {
+                            "type": "string",
+                            "maxLength": 64
+                          },
+                          "name": {
+                            "type": "string",
+                            "maxLength": 256
+                          },
+                          "color": {
+                            "type": "string",
+                            "maxLength": 64
+                          },
+                          "avatar": {
+                            "type": "string",
+                            "maxLength": 2048
+                          },
+                          "members": {
+                            "type": "array",
+                            "maxItems": 200,
+                            "items": {
+                              "type": "object",
+                              "additionalProperties": false,
+                              "required": [
+                                "user"
+                              ],
+                              "properties": {
+                                "user": {
+                                  "$ref": "#/components/schemas/User"
+                                }
+                              }
+                            }
+                          }
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  }
+}

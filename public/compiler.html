@@ -1,0 +1,103 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self'; form-action 'none'; base-uri 'none'; frame-ancestors 'none'" />
+  <title>XENO — OpenAPI-to-MCP Compiler Wizard</title>
+  <link rel="icon" href="./favicon.ico" sizes="16x16 32x32 48x48" />
+  <link rel="icon" href="./favicon.svg" type="image/svg+xml" sizes="any" />
+  <link rel="apple-touch-icon" href="./apple-touch-icon.png" sizes="180x180" />
+  <link rel="stylesheet" href="./styles.css" />
+</head>
+<body>
+  <a class="skip-link" href="#main-content">Skip to content</a>
+  <header class="site-header">
+    <div class="site-width masthead">
+      <a class="wordmark" href="./index.html"><img src="./favicon.svg" width="32" height="32" alt="" />XENO</a>
+      <nav aria-label="Main">
+        <a href="./index.html#deployment">Deploy</a>
+        <a href="./index.html#connections">Connect</a>
+        <a href="./compiler.html" aria-current="page">Policy wizard</a>
+      </nav>
+    </div>
+  </header>
+  <main class="site-width compiler-layout" id="main-content" tabindex="-1">
+    <nav class="compiler-nav" aria-label="Policy steps">
+      <a href="#import">Import</a><a href="#service">Service</a><a href="#operations">Operations</a><a href="#policy">Policy</a>
+    </nav>
+    <div class="compiler-content">
+    <header class="page-heading">
+      <h1>OpenAPI policy wizard</h1>
+      <p class="subtitle">Build a <code>xeno.compiler.json</code> policy for Node.js or Cloudflare Workers. Specifications stay in your browser. Use host secret references for credentials.</p>
+    </header>
+
+    <section class="card" id="import" aria-labelledby="import-title" tabindex="-1">
+      <h2 id="import-title">Import a specification</h2>
+      <p class="hint">The browser inspects OpenAPI 3.0 or 3.1 and Swagger 2.0 documents in JSON. For YAML, use the local <code>npm run compiler:generate</code> command with your specification and a policy file.</p>
+      <div class="field-row">
+        <label for="spec-file">Load local JSON specification</label>
+        <input id="spec-file" type="file" accept=".json,application/json" />
+      </div>
+      <div class="field-row">
+        <label for="spec-text">Or paste the JSON specification</label>
+        <textarea id="spec-text" rows="8" placeholder='{"openapi":"3.1.0","servers":[{"url":"https://api.example.com/v1"}],"paths":{...}}'></textarea>
+      </div>
+      <button id="inspect-btn" type="button" class="primary">Inspect Operations</button>
+      <small id="inspect-status" class="hint" role="status" aria-live="polite"></small>
+    </section>
+
+    <section class="card" id="service" aria-labelledby="service-title" tabindex="-1">
+      <h2 id="service-title">Service and authentication</h2>
+      <div class="field-row">
+        <label for="service-id">Service ID (<code>^[a-z][a-z0-9_-]{1,31}$</code>)</label>
+        <input id="service-id" type="text" placeholder="microsoft_graph" value="catalog" />
+      </div>
+      <div class="field-row">
+        <label for="base-origin">Pinned HTTPS Base Origin (no IP literals, no path)</label>
+        <input id="base-origin" type="url" placeholder="https://api.example.com" />
+      </div>
+      <div class="field-row">
+        <label for="base-path">Optional Fixed Base Path (e.g. <code>/v1</code>)</label>
+        <input id="base-path" type="text" placeholder="/v1" />
+      </div>
+      <div class="field-row">
+        <label for="auth-type">Upstream Authentication Strategy</label>
+        <select id="auth-type">
+          <option value="none">None (public read-only API)</option>
+          <option value="bearer">HTTP Bearer (host secret reference)</option>
+          <option value="apiKeyHeader">Header API Key (host secret reference)</option>
+          <option value="apiKeyAuthorization">Raw Authorization API Key (host secret reference)</option>
+          <option value="oauth2AuthorizationCode">OpenAPI OAuth 2.0 Authorization Code + PKCE S256</option>
+        </select>
+      </div>
+      <div id="auth-fields"></div>
+      <div class="field-row">
+        <label><input id="allow-write" type="checkbox" /> Enable explicit write operations (default: read-only)</label>
+      </div>
+      <div class="field-row">
+        <label><input id="respect-backoff" type="checkbox" /> Respect upstream <code>Backoff</code> / <code>Retry-After</code> cooldown headers</label>
+      </div>
+    </section>
+
+    <section class="card" id="operations" aria-labelledby="operations-title" tabindex="-1">
+      <h2 id="operations-title">Allowed operations</h2>
+      <p class="hint">
+        Only checked operations are compiled into MCP tools. Mutating HTTP methods (<code>POST</code>/<code>PUT</code>/<code>PATCH</code>/<code>DELETE</code>)
+        require <code>effect = "write"</code> and explicit per-operation write approval. Side-effecting <code>GET</code> endpoints may also be upgraded to <code>write</code>.
+      </p>
+      <div id="operations-list" class="hint">Import or paste a spec in Step 1 and click "Inspect Operations".</div>
+    </section>
+
+    <section class="card" id="policy" aria-labelledby="policy-title" tabindex="-1">
+      <h2 id="policy-title">Policy and generator commands</h2>
+      <button id="build-policy-btn" type="button" class="primary">Generate xeno.compiler.json &amp; Commands</button>
+      <small id="policy-error" class="error-text" role="alert" hidden></small>
+      <pre id="policy-output"><code>Click "Generate xeno.compiler.json &amp; Commands" above.</code></pre>
+      <pre id="cli-output"><code>Commands will appear here once policy is generated.</code></pre>
+    </section>
+    </div>
+  </main>
+  <script src="./compiler-wizard.js"></script>
+</body>
+</html>

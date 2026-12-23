@@ -1,0 +1,21 @@
+{
+  "serviceId": "gcp",
+  "baseOrigin": "https://cloudresourcemanager.googleapis.com",
+  "basePath": "/v3",
+  "auth": {
+    "type": "bearer",
+    "schemeName": "AccessToken",
+    "secretRef": "GCP_READ_TOKEN"
+  },
+  "allowWrite": false,
+  "allowDestructive": false,
+  "respectBackoffHeaders": true,
+  "operations": [
+    {
+      "operationKey": "GET /projects/{project}",
+      "effect": "read",
+      "explicitWriteApproval": false,
+      "explicitDestructiveApproval": false
+    }
+  ]
+}

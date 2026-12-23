@@ -1,0 +1,16 @@
+{
+  "$schema": "../../node_modules/wrangler/config-schema.json",
+  "name": "xeno-setup",
+  "main": "../../src/hosts/cloudflare/installer-worker.ts",
+  "build": {
+    "command": "npm run branding:generate"
+  },
+  "compatibility_date": "2026-01-15",
+  "compatibility_flags": ["nodejs_compat", "global_fetch_strictly_public"],
+  "vars": {
+    "XENO_HTTPS_INSTALLER_ORIGIN": "https://xeno-setup.<your-subdomain>.workers.dev",
+    "XENO_INSTALLER_MODE": "portable",
+    "XENO_TARGET_SCRIPT_NAME": "xeno-mcp",
+    "XENO_CF_OAUTH_SCOPES": "account-settings.read workers-scripts.edit"
+  }
+}

@@ -1,0 +1,170 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self'; form-action 'none'; base-uri 'none'; frame-ancestors 'none'" />
+  <title>XENO — Zero-CLI Installer &amp; Independent Setup</title>
+  <link rel="icon" href="../../../public/favicon.ico" sizes="16x16 32x32 48x48" />
+  <link rel="icon" href="../../../public/favicon.svg" type="image/svg+xml" sizes="any" />
+  <link rel="apple-touch-icon" href="../../../public/apple-touch-icon.png" sizes="180x180" />
+  <link rel="stylesheet" href="../../../public/styles.css" />
+</head>
+<body>
+  <a class="skip-link" href="#main-content">Skip to content</a>
+  <header class="site-header">
+    <div class="site-width masthead">
+      <a class="wordmark" href="../../../public/index.html"><img src="../../../public/favicon.svg" width="32" height="32" alt="" />XENO</a>
+      <nav aria-label="Main"><a href="../../../public/compiler.html">Policy wizard</a></nav>
+    </div>
+  </header>
+  <main class="site-width legacy-setup" id="main-content" tabindex="-1">
+    <header>
+      <h1>XENO — Legacy Zero-CLI Setup Preview</h1>
+      <p class="hint">Historical local preview for operators of the optional installer. Use the direct self-hosting guide for new installations.</p>
+      <p class="subtitle">
+        eXtensible External Network Operations (BSD-3-Clause). Deploy your own single-owner MCP server
+        with automatic internal secret generation and one-use ownership handoff (<code>POST /admin/install/claim</code>) —
+        no manual bootstrap token pasting, no central server, and zero central credential retention.
+        Want to compile a generic OpenAPI 3.0/3.1 or Swagger 2.0 API instead? Open the
+        <a href="../../../public/compiler.html">OpenAPI-to-MCP Policy Wizard</a>.
+      </p>
+    </header>
+
+    <section class="card">
+      <h2>1. Deployment Target, Account &amp; Permissions (Read-Only Default)</h2>
+      <p>
+        Supported hosts: <strong>Cloudflare Workers + SQLite Durable Object</strong> (<code>XenoLedgerDO</code>, zero KV) and
+        <strong>Node.js Local Host + SQLite</strong>. Transport: <strong>MCP Streamable HTTP (stateless JSON response mode)</strong>.
+      </p>
+      <div class="field-row">
+        <label for="host-target">Hosting target</label>
+        <select id="host-target">
+          <option value="cloudflare">Cloudflare Workers + SQLite Durable Object (First Host)</option>
+          <option value="node">Node.js Local Host + SQLite (Portable Reference Host)</option>
+        </select>
+      </div>
+      <div id="cf-account-fields">
+        <div class="field-row">
+          <label for="cf-account-id">Cloudflare Account ID (32-char hex)</label>
+          <input id="cf-account-id" type="text" placeholder="0123456789abcdef0123456789abcdef" autocomplete="off" />
+        </div>
+        <div class="field-row">
+          <label for="cf-script-name">Cloudflare Worker Script Name</label>
+          <input id="cf-script-name" type="text" value="xeno-mcp" autocomplete="off" />
+        </div>
+        <div class="field-row">
+          <label for="cf-auth-mode">Cloudflare Deployment Auth Mode (Honest Platform Constraints)</label>
+          <select id="cf-auth-mode">
+            <option value="scoped_api_token">Scoped Cloudflare API Token (Workers Scripts:Edit + Account Settings:Read — in-memory session only)</option>
+            <option value="self_managed_oauth_pkce">Operator Self-Managed Cloudflare OAuth 2.0 PKCE Client (requires your own domain-verified Cloudflare OAuth client — NEVER Wrangler's)</option>
+          </select>
+        </div>
+        <div id="cf-oauth-client-row" class="field-row" hidden>
+          <label for="cf-oauth-client-id">Your Self-Managed Cloudflare OAuth Client ID (never Wrangler's first-party client)</label>
+          <input id="cf-oauth-client-id" type="text" placeholder="your-registered-cf-oauth-client-id" autocomplete="off" />
+        </div>
+      </div>
+      <div class="field-row">
+        <label for="public-origin">Your deployment public origin (bare origin, no path)</label>
+        <input id="public-origin" type="url" placeholder="https://xeno-mcp.your-subdomain.workers.dev" autocomplete="off" />
+        <small id="origin-error" class="error-text" hidden></small>
+      </div>
+      <div class="field-row">
+        <label>
+          <input id="allow-write-optin" type="checkbox" style="width:auto;" />
+          Enable write operations (default is <strong>read-only</strong>; requires explicit approval)
+        </label>
+      </div>
+      <p class="hint">
+        Zotero OAuth callback URL to register: <code id="callback-url-preview">Enter a valid origin above</code><br />
+        Canonical MCP resource URL: <code id="mcp-url-preview">Enter a valid origin above</code><br />
+        Automatic one-use ownership handoff endpoint: <code id="claim-url-preview">Enter a valid origin above</code>
+      </p>
+    </section>
+
+    <section class="card">
+      <h2>2. Honest Provider Constraints (What Cannot Be Centrally Automated)</h2>
+      <ul>
+        <li>
+          <strong>Cloudflare OAuth vs. Scoped API Token:</strong> Cloudflare's Wrangler OAuth client is first-party to Wrangler and is
+          <strong>never</strong> reusable by third-party installers. Self-managed Cloudflare OAuth clients require domain verification
+          under an operator's account. For forkable zero-central-server installs, create a least-privilege
+          <strong>Scoped Cloudflare API Token</strong> (<code>Workers Scripts: Edit</code> + <code>Account Settings: Read</code> only;
+          never a Global API Key). Your token is held strictly in memory for the active local installer session and never sent to any central server.
+        </li>
+        <li>
+          <strong>Zotero OAuth 1.0a App Registration:</strong> Zotero provides no programmatic app-registration API.
+          Sign in once at <code>https://www.zotero.org/oauth/apps</code>, register a browser application with the exact callback URL from Step 1,
+          and provide the issued Client Key &amp; Secret directly to your own host's secret store. XENO never holds a shared Zotero consumer secret.
+        </li>
+      </ul>
+    </section>
+
+    <section class="card" id="confirmation-card">
+      <h2>3. Explicit Pre-Deployment Confirmation &amp; Zero-CLI Plan</h2>
+      <p>
+        Before any deployment or secret provisioning runs, confirm the exact target account, Worker/host origin,
+        SQLite Durable Object storage (zero KV), and least-privilege permissions:
+      </p>
+      <div class="field-row">
+        <label><input id="confirm-account" type="checkbox" style="width:auto;" /> I confirm the target Cloudflare account / local host above is my own.</label>
+        <label><input id="confirm-target" type="checkbox" style="width:auto;" /> I confirm the exact public origin and SQLite-only storage target (zero KV, zero central credential retention).</label>
+        <label><input id="confirm-permissions" type="checkbox" style="width:auto;" /> I confirm the requested permissions (<span id="perm-mode-label">read-only default</span>) and automatic one-use ownership handoff.</label>
+      </div>
+      <div id="cloudflare-secrets-panel">
+        <button id="generate-btn" type="button" class="primary">Prepare Zero-CLI Plan &amp; Auto-Generated Handoff Preview</button>
+        <small id="confirm-error" class="error-text" hidden></small>
+        <div id="secrets-output" class="secrets-box" hidden>
+          <div class="secret-item">
+            <label>Auto-Generated <code>XENO_STORAGE_KEY</code> (32-byte AES-256-GCM key; provisioned automatically by ZeroCliCloudflareDeployer)</label>
+            <code id="out-storage-key"></code>
+          </div>
+          <div class="secret-item">
+            <label>Auto-Generated <code>XENO_INSTALL_HANDOFF_HASH</code> (SHA-256 of 15-min one-use handoff token; zero manual bootstrap pasting)</label>
+            <code id="out-bootstrap-hash"></code>
+          </div>
+          <div class="secret-item warn">
+            <label>In-Memory One-Use Handoff Claim (sent ONLY via <code>POST /admin/install/claim</code> header <code>X-Xeno-Install-Handoff</code> — NEVER in URLs or logs)</label>
+            <code id="out-bootstrap-token"></code>
+          </div>
+        </div>
+      </div>
+      <div id="node-secrets-panel" hidden>
+        <p>
+          For the <strong>Node.js Local Host</strong>, automatic secret generation writes mode-<code>0600</code>
+          <code>.env.local</code> on loopback <code>127.0.0.1</code> with an independent monotonic rollback witness
+          and completes ownership binding automatically via <code>POST /admin/install/claim</code>.
+        </p>
+      </div>
+    </section>
+
+    <section class="card">
+      <h2>4. Verified Zero-CLI Deployment Plan &amp; Fallback Commands</h2>
+      <p>
+        Safe retries preserve pre-existing live Workers; partial failure on a newly created script rolls back cleanly.
+        No secrets are ever placed in URLs, shell-history arguments, or central servers.
+      </p>
+      <pre id="deploy-commands"><code>Complete Steps 1 and 3 above.</code></pre>
+    </section>
+
+    <section class="card">
+      <h2>5. Real Browser-Bound Ownership Handoff &amp; Existing Worker Recovery</h2>
+      <p>
+        <strong>Important (Browser Cookie Continuity):</strong> Static HTML pages cannot call Cloudflare's Secrets API directly
+        (CORS) and headless HTTP clients cannot place the <code>xeno_oauth1_bind</code> cookie into your browser jar.
+        To bind owner authority on a fresh or existing unenrolled Worker with <strong>zero manual bootstrap token pasting</strong>
+        and <strong>preserving existing <code>XENO_STORAGE_KEY</code> &amp; Zotero secrets</strong>, run your own local loopback installer:
+      </p>
+      <pre><code>npm run build && npm run install:local</code></pre>
+      <ol>
+        <li>Open the printed <code>http://127.0.0.1:&lt;port&gt;</code> URL in your browser and confirm your target Worker &amp; scoped Cloudflare token (memory-only, zero central retention).</li>
+        <li>The local installer updates <em>only</em> <code>XENO_INSTALL_HANDOFF_HASH</code> (no destructive redeploy) and submits the one-use handoff via POST body directly in your browser to <code>POST /admin/install/browser-handoff</code> (zero URL secrets).</li>
+        <li>Click <strong>Sign in with Zotero to Bind Owner</strong> on your Worker's same-origin confirmation screen, approve Zotero login, and land directly on your authenticated <code>/admin</code> Multi-Service Dashboard.</li>
+        <li>Point your MCP OAuth 2.1 client to <code id="client-mcp-url">&lt;your-origin&gt;/mcp</code> (legacy enroll fallback: <code id="enroll-url-preview">&lt;your-origin&gt;/admin/enroll</code>).</li>
+      </ol>
+    </section>
+  </main>
+  <script src="./installer.js"></script>
+</body>
+</html>

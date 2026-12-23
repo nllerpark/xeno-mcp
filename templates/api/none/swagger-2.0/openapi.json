@@ -1,0 +1,25 @@
+{
+  "swagger": "2.0",
+  "host": "api.example.com",
+  "schemes": [
+    "https"
+  ],
+  "basePath": "/v1",
+  "info": {
+    "title": "Example read-only API",
+    "version": "1.0.0"
+  },
+  "security": [],
+  "paths": {
+    "/records": {
+      "get": {
+        "operationId": "listRecords",
+        "responses": {
+          "200": {
+            "description": "Records"
+          }
+        }
+      }
+    }
+  }
+}

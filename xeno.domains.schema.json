@@ -1,0 +1,21 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "XENO canonical origins v1",
+  "description": "Runtime also requires unique JSON keys, exact URL serialization, valid ports and the admin hostname as the RP ID.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["version", "publicOrigin", "adminOrigin", "mcpOrigin", "webAuthnRpId"],
+  "properties": {
+    "version": { "const": 1 },
+    "publicOrigin": { "$ref": "#/$defs/origin" },
+    "adminOrigin": { "$ref": "#/$defs/origin" },
+    "mcpOrigin": { "$ref": "#/$defs/origin" },
+    "webAuthnRpId": { "type": "string", "maxLength": 253, "pattern": "^[a-z0-9-]+([.][a-z0-9-]+)+$" }
+  },
+  "$defs": {
+    "origin": {
+      "type": "string", "maxLength": 267,
+      "pattern": "^https://([a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?[.])+[a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?(:[1-9][0-9]{0,4})?$"
+    }
+  }
+}

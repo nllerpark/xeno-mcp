@@ -1,0 +1,21 @@
+{
+  "serviceId": "cloudflare",
+  "baseOrigin": "https://api.cloudflare.com",
+  "basePath": "/client/v4",
+  "auth": {
+    "type": "bearer",
+    "schemeName": "AccessToken",
+    "secretRef": "CLOUDFLARE_READ_TOKEN"
+  },
+  "allowWrite": false,
+  "allowDestructive": false,
+  "respectBackoffHeaders": true,
+  "operations": [
+    {
+      "operationKey": "GET /zones",
+      "effect": "read",
+      "explicitWriteApproval": false,
+      "explicitDestructiveApproval": false
+    }
+  ]
+}

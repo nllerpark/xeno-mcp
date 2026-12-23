@@ -1,0 +1,32 @@
+{
+  "$schema": "../../node_modules/wrangler/config-schema.json",
+  "name": "xeno-mcp",
+  "main": "../../src/hosts/cloudflare/worker.ts",
+  "build": {
+    "command": "npm run branding:generate"
+  },
+  "compatibility_date": "2026-01-15",
+  "compatibility_flags": [
+    "nodejs_compat"
+  ],
+  "durable_objects": {
+    "bindings": [
+      {
+        "name": "XENO_LEDGER",
+        "class_name": "XenoLedgerDO"
+      }
+    ]
+  },
+  "migrations": [
+    {
+      "tag": "v1",
+      "new_sqlite_classes": [
+        "XenoLedgerDO"
+      ]
+    }
+  ],
+  "vars": {
+    "XENO_PUBLIC_ORIGIN": "https://xeno-mcp.<your-subdomain>.workers.dev",
+    "XENO_OWNER_MODE": "independent"
+  }
+}

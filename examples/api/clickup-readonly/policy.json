@@ -1,0 +1,69 @@
+{
+  "serviceId": "clickup",
+  "baseOrigin": "https://api.clickup.com",
+  "basePath": "/api",
+  "auth": {
+    "type": "apiKeyAuthorization",
+    "schemeName": "Authorization_Token",
+    "secretRef": "CLICKUP_API_TOKEN"
+  },
+  "allowWrite": false,
+  "respectBackoffHeaders": true,
+  "operations": [
+    {
+      "operationKey": "GetAuthorizedUser",
+      "effect": "read",
+      "toolName": "clickup_get_authorized_user"
+    },
+    {
+      "operationKey": "GetAuthorizedTeams",
+      "effect": "read",
+      "toolName": "clickup_get_authorized_workspaces"
+    },
+    {
+      "operationKey": "GetSpaces",
+      "effect": "read",
+      "toolName": "clickup_get_spaces"
+    },
+    {
+      "operationKey": "GetSpace",
+      "effect": "read",
+      "toolName": "clickup_get_space"
+    },
+    {
+      "operationKey": "GetFolders",
+      "effect": "read",
+      "toolName": "clickup_get_folders"
+    },
+    {
+      "operationKey": "GetFolder",
+      "effect": "read",
+      "toolName": "clickup_get_folder"
+    },
+    {
+      "operationKey": "GetLists",
+      "effect": "read",
+      "toolName": "clickup_get_lists"
+    },
+    {
+      "operationKey": "GetFolderlessLists",
+      "effect": "read",
+      "toolName": "clickup_get_folderless_lists"
+    },
+    {
+      "operationKey": "GetList",
+      "effect": "read",
+      "toolName": "clickup_get_list"
+    },
+    {
+      "operationKey": "GetTasks",
+      "effect": "read",
+      "toolName": "clickup_get_tasks"
+    },
+    {
+      "operationKey": "GetTask",
+      "effect": "read",
+      "toolName": "clickup_get_task"
+    }
+  ]
+}

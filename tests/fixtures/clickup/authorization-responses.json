@@ -1,0 +1,70 @@
+{
+  "user": {
+    "user": {
+      "id": 1001,
+      "username": "Synthetic Operator",
+      "email": "operator@example.invalid",
+      "color": "#5655a0",
+      "profilePicture": null,
+      "initials": "SO",
+      "week_start_day": 1,
+      "global_font_support": false,
+      "timezone": "Etc/UTC"
+    }
+  },
+  "teams": {
+    "teams": [
+      {
+        "id": "12001",
+        "name": "Synthetic Workspace",
+        "color": "#5655a0",
+        "avatar": null,
+        "members": [
+          {
+            "user": {
+              "id": 1001,
+              "username": "Synthetic Operator",
+              "email": "operator@example.invalid",
+              "color": null,
+              "profilePicture": "https://images.example.invalid/profile.png",
+              "initials": "SO",
+              "role": 1,
+              "role_subtype": 0,
+              "role_key": "owner",
+              "custom_role": null,
+              "last_active": "1735603200000",
+              "date_joined": "1733011200000",
+              "date_invited": null
+            }
+          },
+          {
+            "user": {
+              "id": 1002,
+              "username": null,
+              "email": "guest@example.invalid",
+              "color": null,
+              "profilePicture": null,
+              "initials": "SG",
+              "role": 4,
+              "role_subtype": 0,
+              "role_key": "guest",
+              "custom_role": { "id": 73, "name": "Synthetic Guest" },
+              "last_active": null,
+              "date_joined": null,
+              "date_invited": "1735603200000"
+            },
+            "invited_by": {
+              "id": 1001,
+              "username": "Synthetic Operator",
+              "email": "operator@example.invalid",
+              "profilePicture": null,
+              "banned_date": null,
+              "status": "active"
+            }
+          }
+        ]
+      }
+    ]
+  },
+  "error": { "err": "Synthetic authorization error", "ECODE": "OAUTH_019" }
+}

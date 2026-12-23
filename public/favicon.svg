@@ -1,0 +1,23 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="256" height="256" viewBox="0 0 256 256" role="img" aria-labelledby="title">
+  <title id="title">XENO</title>
+  <defs>
+    <linearGradient id="background" x1="0" y1="0" x2="256" y2="256" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#101b39"/>
+      <stop offset="1" stop-color="#30205d"/>
+    </linearGradient>
+    <linearGradient id="network" x1="62" y1="65" x2="194" y2="191" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#51f0db"/>
+      <stop offset="1" stop-color="#9b8cff"/>
+    </linearGradient>
+  </defs>
+  <rect width="256" height="256" rx="56" fill="url(#background)"/>
+  <path d="M62 65 128 128 194 65 M62 191 128 128 194 191 M62 65V105 M194 65V105 M62 191V151 M194 191V151"
+        fill="none" stroke="url(#network)" stroke-width="17" stroke-linecap="round" stroke-linejoin="round"/>
+  <g fill="#d9fff9">
+    <circle cx="62" cy="65" r="12"/>
+    <circle cx="194" cy="65" r="12"/>
+    <circle cx="62" cy="191" r="12"/>
+    <circle cx="194" cy="191" r="12"/>
+  </g>
+  <circle cx="128" cy="128" r="15" fill="#fff"/>
+</svg>

@@ -1,0 +1,5 @@
+# AWS deployment reference
+
+Use an operator-owned EC2 instance with a durable EBS volume mounted as a local filesystem for the [Node host](../node/README.md) or [Docker example](../docker/README.md). Prerequisites are permission to provision the instance, storage, network and HTTPS ingress; a supported Node runtime; a private host secret configuration; and a persistent directory writable by the service identity. Configure TLS for the operator's exact canonical origin and forward the correct Host. Keep SQLite and its WAL files on the same durable filesystem, use a single active service process, and preserve data and encryption key across upgrades. Backups and restoration must respect the [host contract](../../../docs/HOST_CONTRACTS.md).
+
+This is an infrastructure reference. AWS provisioning, EBS failure semantics and public ingress have not been exercised. Lambda-style ephemeral storage or independent replicas need separate host adapters and verification. No AWS credentials are required by XENO's portable Node runtime.

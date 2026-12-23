@@ -1,0 +1,25 @@
+# Generate unique values on your own machine with node scripts/generate-install-secrets.mjs.
+# Use the secret fields in Cloudflare's deployment UI or the Worker dashboard.
+XENO_STORAGE_KEY=
+XENO_BOOTSTRAP_TOKEN_HASH=
+XENO_ADMIN_RESET_TOKEN_HASH=
+
+# Add a delegated Microsoft Graph Access Token from the XENO owner dashboard.
+# The manual connection method requires no application settings.
+
+# Microsoft Graph device sign-in defaults to the official XENO public client
+# 4c3680ef-ab36-461b-95e5-fe463735b115 at the common authority.
+# To override it, use an authorized Entra app with Allow public client flows enabled.
+# MS_GRAPH_DEVICE_CLIENT_ID=
+# MS_GRAPH_DEVICE_TENANT=common
+# This grant uses no client secret or redirect URI.
+
+# Optional Microsoft Graph authorization-code sign-in. The XENO operator registers an app
+# with signInAudience=AzureADandPersonalMicrosoftAccount and the exact HTTPS redirect URI
+# https://<xeno-admin-host>/admin/connections/microsoft/callback.
+# MS_GRAPH_CLIENT_ID=00000000-0000-0000-0000-000000000000
+# MS_GRAPH_REDIRECT_URI=https://<xeno-admin-host>/admin/connections/microsoft/callback
+# MS_GRAPH_TENANT=common
+# Use consumers, organizations, or an explicit tenant GUID to restrict the audience.
+# For a Web redirect (confidential client), set MS_GRAPH_CLIENT_SECRET in the host secret store.
+# A public client needs the callback registered as a public-client redirect and leaves the secret unset.

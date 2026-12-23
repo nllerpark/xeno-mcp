@@ -1,0 +1,97 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src 'self'; style-src 'self'; form-action 'none'; base-uri 'none'; frame-ancestors 'none'" />
+  <title>XENO — Self-hosted API-to-MCP</title>
+  <link rel="icon" href="./favicon.ico" sizes="16x16 32x32 48x48" />
+  <link rel="icon" href="./favicon.svg" type="image/svg+xml" sizes="any" />
+  <link rel="apple-touch-icon" href="./apple-touch-icon.png" sizes="180x180" />
+  <link rel="stylesheet" href="./styles.css" />
+</head>
+<body>
+  <a class="skip-link" href="#main-content">Skip to content</a>
+  <header class="site-header">
+    <div class="site-width masthead">
+      <a class="wordmark" href="./index.html" aria-current="page"><img src="./favicon.svg" width="32" height="32" alt="" />XENO</a>
+      <nav aria-label="Main">
+        <a href="#deployment">Deploy</a>
+        <a href="#connections">Connect</a>
+        <a href="./compiler.html">Policy wizard</a>
+      </nav>
+    </div>
+  </header>
+  <main id="main-content" class="site-width" tabindex="-1">
+    <section class="hero" aria-labelledby="hero-title">
+      <div class="hero-copy">
+        <h1 id="hero-title">Connect your APIs to MCP.</h1>
+        <p class="subtitle">Run XENO on your infrastructure. Choose which provider accounts, operations, and permissions each MCP client can use.</p>
+        <div class="actions">
+          <a class="button primary" href="#deployment">Set up XENO</a>
+          <a class="button" href="#connections">Explore connections</a>
+        </div>
+      </div>
+      <div class="hero-flow" aria-label="Provider access through XENO">
+        <div class="flow-providers"><span><b aria-hidden="true">Z</b>Zotero</span><span><b aria-hidden="true">✓</b>Microsoft</span></div>
+        <div class="flow-line" aria-hidden="true"></div>
+        <div class="flow-instance">
+          <img src="./favicon.svg" alt="" width="44" height="44" />
+          <div><strong>Your XENO instance</strong><small>Approved operations and client grants</small></div>
+        </div>
+        <div class="flow-line" aria-hidden="true"></div>
+        <div class="flow-client">MCP clients <code>/mcp</code></div>
+      </div>
+    </section>
+    <section class="site-section" id="deployment" aria-labelledby="deployment-title" tabindex="-1">
+      <div class="section-heading">
+        <h2 id="deployment-title">Deploy on your infrastructure</h2>
+        <p>Each installation has its own owner, credential store, and OAuth grants.</p>
+        <p>After building, run <code>npm run install:local</code> and open Domain setup at the printed loopback URL. Preview your Worker or self-hosted addresses and download the public JSON file. An existing installation requires an explicit migration to change addresses.</p>
+      </div>
+      <div class="site-grid">
+        <article class="card">
+          <h3>Node.js and SQLite</h3>
+          <p>Run the local reference host with Node.js 22.13 or later.</p>
+          <pre tabindex="0"><code>npm ci
+npm run build
+npm run setup:local
+npm run start:node</code></pre>
+          <p>Open <a href="http://127.0.0.1:8787/admin/enroll">local owner enrollment</a> and enter the generated one-time token. Save the recovery code and register a passkey. Public HTTPS ingress requires its own deployment configuration.</p>
+        </article>
+        <article class="card">
+          <h3>Cloudflare Workers</h3>
+          <p>Deploy to your Cloudflare account with a SQLite-backed Durable Object.</p>
+          <ol>
+            <li>Use the official deployment flow or Wrangler with your copy of XENO.</li>
+            <li>Set <code>XENO_PUBLIC_ORIGIN</code> to your exact Worker origin and <code>XENO_OWNER_MODE</code> to <code>independent</code> for a new installation.</li>
+            <li>Run <code>node scripts/generate-install-secrets.mjs</code> locally. Configure the storage key and token hashes privately, and keep the raw reset token offline.</li>
+            <li>Open <code>/admin/enroll</code> on your Worker and complete owner enrollment.</li>
+          </ol>
+          <p><a href="https://developers.cloudflare.com/workers/platform/deploy-buttons/">Cloudflare deployment documentation</a> · <a href="https://dash.cloudflare.com/">Cloudflare dashboard</a></p>
+        </article>
+      </div>
+    </section>
+    <section class="site-section" id="connections" aria-labelledby="connections-title" tabindex="-1">
+      <div class="section-heading">
+        <h2 id="connections-title">Connect a provider account</h2>
+        <p>Open <code>/admin</code> on your instance to connect accounts and review permissions.</p>
+      </div>
+      <div class="site-grid">
+        <article class="card connection-preview">
+          <h3>Zotero</h3>
+          <p>Read items and collections with a personal library key. Enable note access on the key if you need note content.</p>
+          <code>zotero:read</code>
+        </article>
+        <article class="card connection-preview">
+          <h3>Microsoft</h3>
+          <p>Use device sign-in to read task lists and tasks in To Do or notebook metadata in OneNote.</p>
+          <code>Tasks.Read</code> <code>Notes.Read</code>
+        </article>
+      </div>
+      <p class="import-note">For another API, import an OpenAPI 3.0/3.1 or Swagger 2.0 specification. Review the HTTPS destination and requested operations before connecting. Approve MCP client access separately.</p>
+    </section>
+    <footer class="site-footer"><span>XENO</span><span>BSD-3-Clause</span></footer>
+  </main>
+</body>
+</html>

@@ -1,0 +1,7 @@
+{
+  "version": 1,
+  "publicOrigin": "https://example.invalid",
+  "adminOrigin": "https://admin.example.invalid",
+  "mcpOrigin": "https://mcp.example.invalid",
+  "webAuthnRpId": "admin.example.invalid"
+}

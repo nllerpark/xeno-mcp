@@ -1,0 +1,22 @@
+{
+  "serviceId": "example-api",
+  "baseOrigin": "https://api.example.com",
+  "basePath": "/v1",
+  "auth": {
+    "type": "apiKeyHeader",
+    "schemeName": "ApiAuth",
+    "headerName": "X-API-Key",
+    "secretRef": "EXAMPLE_API_CREDENTIAL"
+  },
+  "allowWrite": false,
+  "allowDestructive": false,
+  "respectBackoffHeaders": true,
+  "operations": [
+    {
+      "operationKey": "GET /records",
+      "effect": "read",
+      "explicitWriteApproval": false,
+      "explicitDestructiveApproval": false
+    }
+  ]
+}

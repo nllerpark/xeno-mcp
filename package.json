@@ -1,0 +1,94 @@
+{
+  "name": "xeno-mcp",
+  "version": "0.2.0",
+  "private": true,
+  "description": "XENO — eXtensible External Network Operations: independently deployable, portable MCP mediation server with OAuth 2.1 PKCE and Zotero OAuth 1.0a",
+  "license": "BSD-3-Clause",
+  "author": "Park Junhu",
+  "type": "module",
+  "files": [
+    "dist/**",
+    "src/**",
+    "tsconfig.json",
+    "tsconfig.worker.json",
+    "public/**",
+    "scripts/**",
+    "formal/*.lean",
+    "formal/verify.sh",
+    "wrangler.jsonc",
+    "xeno.domains.schema.json",
+    "xeno.domains.example.json",
+    ".dev.vars.example",
+    "templates/**",
+    "!templates/**/*.live.*",
+    "examples/**",
+    "!examples/**/*.live.*",
+    "README.md",
+    "LICENSE",
+    "docs/*.md",
+    "docs/images/provider-setup/*.png",
+    "docs/images/provider-setup/previews/*.html",
+    "assets/screenshots/xeno-usage/*.png"
+  ],
+  "engines": {
+    "node": ">=22.13.0"
+  },
+  "scripts": {
+    "build": "npm run branding:generate && tsc --project tsconfig.json && tsc --project tsconfig.worker.json --noEmit",
+    "branding:generate": "node scripts/embed-brand-assets.mjs",
+    "branding:check": "node scripts/embed-brand-assets.mjs --check",
+    "typecheck": "tsc --noEmit --project tsconfig.json && tsc --noEmit --project tsconfig.worker.json",
+    "prepack": "npm run build",
+    "test": "vitest run",
+    "test:watch": "vitest",
+    "academic:smoke": "node scripts/academic-live-smoke.mjs",
+    "start:node": "node dist/hosts/node/cli.js",
+    "domains": "node scripts/domain-migration.mjs",
+    "setup:local": "node scripts/setup-local.mjs",
+    "install:local": "node scripts/zero-cli-installer.mjs",
+    "compiler:generate": "node scripts/compile-wizard.mjs",
+    "templates:generate": "node scripts/generate-api-templates.mjs",
+    "templates:check": "node scripts/generate-api-templates.mjs --check",
+    "worker:dry-run": "wrangler deploy --dry-run --outdir .wrangler-dry-run",
+    "release:bundle:node": "npm run branding:generate && esbuild src/hosts/node/cli.ts --bundle --platform=node --format=esm --target=node22 --banner:js=\"import {createRequire} from 'node:module'; const require = createRequire(import.meta.url);\"",
+    "emit:verified": "node scripts/emit-verified-core.mjs",
+    "check:verified": "node scripts/emit-verified-core.mjs --check",
+    "verify:lean": "node scripts/verify-lean.mjs"
+  },
+  "dependencies": {
+    "@modelcontextprotocol/sdk": "1.32.3",
+    "jose": "6.3.1",
+    "saxes": "6.0.0",
+    "yaml": "2.9.1",
+    "zod": "4.6.7"
+  },
+  "devDependencies": {
+    "@cloudflare/workers-types": "5.20261217.1",
+    "@resvg/resvg-js": "2.6.2",
+    "@types/node": "26.6.12",
+    "esbuild": "0.28.2",
+    "miniflare": "5.20261216.0",
+    "typescript": "7.1.2",
+    "vitest": "5.1.2",
+    "wrangler": "4.176.0"
+  },
+  "cloudflare": {
+    "bindings": {
+      "XENO_PUBLIC_ORIGIN": {
+        "description": "Exact HTTPS public origin of your XENO Worker (e.g. https://xeno-mcp.<your-subdomain>.workers.dev)."
+      },
+      "XENO_OWNER_MODE": {
+        "description": "Use independent for a new owner-managed installation. Preserve the existing mode during upgrades."
+      },
+      "XENO_STORAGE_KEY": {
+        "description": "Fresh random 32-byte hex encryption key. Generate locally with node scripts/generate-install-secrets.mjs. Never replace an existing key."
+      },
+      "XENO_BOOTSTRAP_TOKEN_HASH": {
+        "description": "SHA-256 hex digest of the locally generated one-time enrollment token. Keep the raw token private for /admin/enroll."
+      },
+      "XENO_ADMIN_RESET_TOKEN_HASH": {
+        "description": "SHA-256 of a distinct locally generated one-time deployment reset token. Store the raw token offline."
+      }
+    }
+  }
+}

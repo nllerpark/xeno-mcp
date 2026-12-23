@@ -1,0 +1,21 @@
+{
+  "serviceId": "google-workspace",
+  "baseOrigin": "https://www.googleapis.com",
+  "basePath": "/drive/v3",
+  "auth": {
+    "type": "bearer",
+    "schemeName": "AccessToken",
+    "secretRef": "GOOGLE_WORKSPACE_READ_TOKEN"
+  },
+  "allowWrite": false,
+  "allowDestructive": false,
+  "respectBackoffHeaders": true,
+  "operations": [
+    {
+      "operationKey": "GET /files",
+      "effect": "read",
+      "explicitWriteApproval": false,
+      "explicitDestructiveApproval": false
+    }
+  ]
+}

@@ -1,0 +1,19 @@
+{
+  "serviceId": "example-api",
+  "baseOrigin": "https://api.example.com",
+  "basePath": "/v1",
+  "auth": {
+    "type": "none"
+  },
+  "allowWrite": false,
+  "allowDestructive": false,
+  "respectBackoffHeaders": true,
+  "operations": [
+    {
+      "operationKey": "GET /records",
+      "effect": "read",
+      "explicitWriteApproval": false,
+      "explicitDestructiveApproval": false
+    }
+  ]
+}

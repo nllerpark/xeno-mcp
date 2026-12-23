@@ -1,0 +1,5 @@
+# Main Worker only. Fresh installations use unique random values generated locally.
+# Run node scripts/generate-install-secrets.mjs from the repository root.
+XENO_STORAGE_KEY=
+XENO_BOOTSTRAP_TOKEN_HASH=
+XENO_ADMIN_RESET_TOKEN_HASH=

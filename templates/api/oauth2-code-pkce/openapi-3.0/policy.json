@@ -1,0 +1,28 @@
+{
+  "serviceId": "example-api",
+  "baseOrigin": "https://api.example.com",
+  "basePath": "/v1",
+  "auth": {
+    "type": "oauth2AuthorizationCode",
+    "schemeName": "ApiAuth",
+    "issuer": "https://auth.example.com",
+    "authorizationUrl": "https://auth.example.com/authorize",
+    "tokenUrl": "https://auth.example.com/token",
+    "clientIdSecretRef": "EXAMPLE_OAUTH_CLIENT_ID",
+    "allowedScopes": [
+      "records.read"
+    ],
+    "requireIssParam": true
+  },
+  "allowWrite": false,
+  "allowDestructive": false,
+  "respectBackoffHeaders": true,
+  "operations": [
+    {
+      "operationKey": "GET /records",
+      "effect": "read",
+      "explicitWriteApproval": false,
+      "explicitDestructiveApproval": false
+    }
+  ]
+}

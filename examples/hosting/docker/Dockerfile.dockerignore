@@ -1,0 +1,11 @@
+**
+!package.json
+!package-lock.json
+!tsconfig.json
+!tsconfig.worker.json
+!src/
+!src/**
+!public/
+!public/xeno.svg
+!scripts/
+!scripts/embed-brand-assets.mjs

@@ -1,0 +1,44 @@
+{
+  "serviceId": "clickup",
+  "baseOrigin": "https://api.clickup.com",
+  "basePath": "/api",
+  "auth": {
+    "type": "apiKeyAuthorization",
+    "schemeName": "Authorization_Token",
+    "secretRef": "CLICKUP_API_TOKEN"
+  },
+  "allowWrite": true,
+  "respectBackoffHeaders": true,
+  "operations": [
+    {
+      "operationKey": "GetTasks",
+      "effect": "read",
+      "toolName": "clickup_get_tasks"
+    },
+    {
+      "operationKey": "GetTask",
+      "effect": "read",
+      "toolName": "clickup_get_task"
+    },
+    {
+      "operationKey": "CreateTask",
+      "effect": "write",
+      "toolName": "clickup_create_task",
+      "explicitWriteApproval": true
+    },
+    {
+      "operationKey": "UpdateTask",
+      "effect": "write",
+      "toolName": "clickup_update_task",
+      "explicitWriteApproval": true
+    },
+    {
+      "operationKey": "DeleteTask",
+      "effect": "write",
+      "toolName": "clickup_delete_task",
+      "explicitWriteApproval": true,
+      "explicitDestructiveApproval": true
+    }
+  ],
+  "allowDestructive": true
+}

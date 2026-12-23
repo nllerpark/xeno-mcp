@@ -1,0 +1,689 @@
+{
+  "openapi": "3.1.0",
+  "info": {
+    "title": "ClickUp v2 read-only XENO profile",
+    "version": "2.0"
+  },
+  "servers": [
+    {
+      "url": "https://api.clickup.com/api"
+    }
+  ],
+  "security": [
+    {
+      "Authorization_Token": []
+    }
+  ],
+  "components": {
+    "securitySchemes": {
+      "Authorization_Token": {
+        "type": "apiKey",
+        "in": "header",
+        "name": "Authorization"
+      }
+    },
+    "schemas": {
+      "AuthorizedUserResponse": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "user": {
+            "type": "object",
+            "additionalProperties": false,
+            "properties": {
+              "id": {
+                "type": "integer"
+              },
+              "username": {
+                "type": "string",
+                "maxLength": 256
+              },
+              "email": {
+                "type": "string",
+                "maxLength": 320
+              },
+              "color": {
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "maxLength": 64
+              },
+              "profilePicture": {
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "maxLength": 2048
+              },
+              "initials": {
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "maxLength": 64
+              },
+              "week_start_day": {
+                "type": [
+                  "integer",
+                  "null"
+                ]
+              },
+              "global_font_support": {
+                "type": [
+                  "boolean",
+                  "null"
+                ]
+              },
+              "timezeone": {
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "maxLength": 128
+              },
+              "timezone": {
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "maxLength": 128
+              }
+            },
+            "required": []
+          }
+        },
+        "required": [
+          "user"
+        ]
+      },
+      "AuthorizedWorkspacesResponse": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "teams": {
+            "type": "array",
+            "maxItems": 200,
+            "items": {
+              "type": "object",
+              "additionalProperties": false,
+              "properties": {
+                "id": {
+                  "type": "string",
+                  "maxLength": 64
+                },
+                "name": {
+                  "type": "string",
+                  "maxLength": 256
+                },
+                "color": {
+                  "type": [
+                    "string",
+                    "null"
+                  ],
+                  "maxLength": 64
+                },
+                "avatar": {
+                  "type": [
+                    "string",
+                    "null"
+                  ],
+                  "maxLength": 2048
+                },
+                "members": {
+                  "type": "array",
+                  "maxItems": 200,
+                  "items": {
+                    "type": "object",
+                    "additionalProperties": false,
+                    "properties": {
+                      "user": {
+                        "type": "object",
+                        "additionalProperties": false,
+                        "properties": {
+                          "id": {
+                            "type": "integer"
+                          },
+                          "username": {
+                            "type": [
+                              "string",
+                              "null"
+                            ],
+                            "maxLength": 256
+                          },
+                          "email": {
+                            "type": "string",
+                            "maxLength": 320
+                          },
+                          "color": {
+                            "type": [
+                              "string",
+                              "null"
+                            ],
+                            "maxLength": 64
+                          },
+                          "profilePicture": {
+                            "type": [
+                              "string",
+                              "null"
+                            ],
+                            "maxLength": 2048
+                          },
+                          "initials": {
+                            "type": [
+                              "string",
+                              "null"
+                            ],
+                            "maxLength": 64
+                          },
+                          "week_start_day": {
+                            "type": [
+                              "integer",
+                              "null"
+                            ]
+                          },
+                          "global_font_support": {
+                            "type": [
+                              "boolean",
+                              "null"
+                            ]
+                          },
+                          "timezeone": {
+                            "type": [
+                              "string",
+                              "null"
+                            ],
+                            "maxLength": 128
+                          },
+                          "timezone": {
+                            "type": [
+                              "string",
+                              "null"
+                            ],
+                            "maxLength": 128
+                          },
+                          "role": {
+                            "type": "integer"
+                          },
+                          "role_subtype": {
+                            "type": "integer"
+                          },
+                          "role_key": {
+                            "type": "string",
+                            "maxLength": 64
+                          },
+                          "custom_role": {
+                            "type": [
+                              "object",
+                              "null"
+                            ],
+                            "additionalProperties": false,
+                            "properties": {
+                              "id": {
+                                "type": "integer"
+                              },
+                              "name": {
+                                "type": "string",
+                                "maxLength": 256
+                              }
+                            },
+                            "required": [
+                              "id",
+                              "name"
+                            ]
+                          },
+                          "last_active": {
+                            "type": [
+                              "string",
+                              "null"
+                            ],
+                            "maxLength": 64
+                          },
+                          "date_joined": {
+                            "type": [
+                              "string",
+                              "null"
+                            ],
+                            "maxLength": 64
+                          },
+                          "date_invited": {
+                            "type": [
+                              "string",
+                              "null"
+                            ],
+                            "maxLength": 64
+                          }
+                        },
+                        "required": []
+                      },
+                      "invited_by": {
+                        "type": "object",
+                        "additionalProperties": false,
+                        "properties": {
+                          "id": {
+                            "type": "integer"
+                          },
+                          "username": {
+                            "type": [
+                              "string",
+                              "null"
+                            ],
+                            "maxLength": 256
+                          },
+                          "email": {
+                            "type": "string",
+                            "maxLength": 320
+                          },
+                          "color": {
+                            "type": [
+                              "string",
+                              "null"
+                            ],
+                            "maxLength": 64
+                          },
+                          "profilePicture": {
+                            "type": [
+                              "string",
+                              "null"
+                            ],
+                            "maxLength": 2048
+                          },
+                          "initials": {
+                            "type": [
+                              "string",
+                              "null"
+                            ],
+                            "maxLength": 64
+                          },
+                          "banned_date": {
+                            "type": [
+                              "string",
+                              "null"
+                            ],
+                            "maxLength": 64
+                          },
+                          "status": {
+                            "type": "string",
+                            "maxLength": 64
+                          }
+                        },
+                        "required": []
+                      }
+                    },
+                    "required": [
+                      "user"
+                    ]
+                  }
+                }
+              },
+              "required": [
+                "id",
+                "name",
+                "color",
+                "avatar",
+                "members"
+              ]
+            }
+          }
+        },
+        "required": [
+          "teams"
+        ]
+      }
+    }
+  },
+  "paths": {
+    "/v2/user": {
+      "get": {
+        "operationId": "GetAuthorizedUser",
+        "summary": "Get authorized user",
+        "responses": {
+          "200": {
+            "description": "User details",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AuthorizedUserResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v2/team": {
+      "get": {
+        "operationId": "GetAuthorizedTeams",
+        "summary": "Get authorized workspaces",
+        "responses": {
+          "200": {
+            "description": "Workspace details",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AuthorizedWorkspacesResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v2/team/{team_id}/space": {
+      "get": {
+        "operationId": "GetSpaces",
+        "summary": "Get Spaces",
+        "parameters": [
+          {
+            "name": "team_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 24,
+              "pattern": "^[0-9]+$"
+            }
+          },
+          {
+            "name": "archived",
+            "in": "query",
+            "schema": {
+              "type": "boolean"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Provider JSON response (untrusted)"
+          }
+        }
+      }
+    },
+    "/v2/space/{space_id}": {
+      "get": {
+        "operationId": "GetSpace",
+        "summary": "Get Space",
+        "parameters": [
+          {
+            "name": "space_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 24,
+              "pattern": "^[0-9]+$"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Provider JSON response (untrusted)"
+          }
+        }
+      }
+    },
+    "/v2/space/{space_id}/folder": {
+      "get": {
+        "operationId": "GetFolders",
+        "summary": "Get Folders",
+        "parameters": [
+          {
+            "name": "space_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 24,
+              "pattern": "^[0-9]+$"
+            }
+          },
+          {
+            "name": "archived",
+            "in": "query",
+            "schema": {
+              "type": "boolean"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Provider JSON response (untrusted)"
+          }
+        }
+      }
+    },
+    "/v2/folder/{folder_id}": {
+      "get": {
+        "operationId": "GetFolder",
+        "summary": "Get Folder",
+        "parameters": [
+          {
+            "name": "folder_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 24,
+              "pattern": "^[0-9]+$"
+            }
+          },
+          {
+            "name": "include_subfolders",
+            "in": "query",
+            "schema": {
+              "type": "boolean"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Provider JSON response (untrusted)"
+          }
+        }
+      }
+    },
+    "/v2/folder/{folder_id}/list": {
+      "get": {
+        "operationId": "GetLists",
+        "summary": "Get Lists",
+        "parameters": [
+          {
+            "name": "folder_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 24,
+              "pattern": "^[0-9]+$"
+            }
+          },
+          {
+            "name": "archived",
+            "in": "query",
+            "schema": {
+              "type": "boolean"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Provider JSON response (untrusted)"
+          }
+        }
+      }
+    },
+    "/v2/space/{space_id}/list": {
+      "get": {
+        "operationId": "GetFolderlessLists",
+        "summary": "Get Folderless Lists",
+        "parameters": [
+          {
+            "name": "space_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 24,
+              "pattern": "^[0-9]+$"
+            }
+          },
+          {
+            "name": "archived",
+            "in": "query",
+            "schema": {
+              "type": "boolean"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Provider JSON response (untrusted)"
+          }
+        }
+      }
+    },
+    "/v2/list/{list_id}": {
+      "get": {
+        "operationId": "GetList",
+        "summary": "Get List",
+        "parameters": [
+          {
+            "name": "list_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 24,
+              "pattern": "^[0-9]+$"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Provider JSON response (untrusted)"
+          }
+        }
+      }
+    },
+    "/v2/list/{list_id}/task": {
+      "get": {
+        "operationId": "GetTasks",
+        "summary": "Get Tasks",
+        "parameters": [
+          {
+            "name": "list_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 24,
+              "pattern": "^[0-9]+$"
+            }
+          },
+          {
+            "name": "archived",
+            "in": "query",
+            "schema": {
+              "type": "boolean"
+            }
+          },
+          {
+            "name": "include_markdown_description",
+            "in": "query",
+            "schema": {
+              "type": "boolean"
+            }
+          },
+          {
+            "name": "page",
+            "in": "query",
+            "schema": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 10000
+            }
+          },
+          {
+            "name": "reverse",
+            "in": "query",
+            "schema": {
+              "type": "boolean"
+            }
+          },
+          {
+            "name": "subtasks",
+            "in": "query",
+            "schema": {
+              "type": "boolean"
+            }
+          },
+          {
+            "name": "include_closed",
+            "in": "query",
+            "schema": {
+              "type": "boolean"
+            }
+          },
+          {
+            "name": "include_timl",
+            "in": "query",
+            "schema": {
+              "type": "boolean"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Provider JSON response (untrusted)"
+          }
+        }
+      }
+    },
+    "/v2/task/{task_id}": {
+      "get": {
+        "operationId": "GetTask",
+        "summary": "Get Task",
+        "parameters": [
+          {
+            "name": "task_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 64,
+              "pattern": "^[A-Za-z0-9_-]+$"
+            }
+          },
+          {
+            "name": "include_subtasks",
+            "in": "query",
+            "schema": {
+              "type": "boolean"
+            }
+          },
+          {
+            "name": "include_markdown_description",
+            "in": "query",
+            "schema": {
+              "type": "boolean"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Provider JSON response (untrusted)"
+          }
+        }
+      }
+    }
+  }
+}
