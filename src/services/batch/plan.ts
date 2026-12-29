@@ -3,6 +3,7 @@ import { isValidConnectionAliasProved } from "../../verified/proved-control-plan
 import { XenoError } from "../../core/types.js";
 import { batchReferenceAllowedProved, MAX_BATCH_NODES as MAX_NODES,
   MAX_BATCH_PAGES as MAX_PAGES, MAX_BATCH_REQUESTS as MAX_REQUESTS } from "../../verified/proved-batch.js";
+import { assertReferenceWrite, referenceSchema } from "./reference.js";
 
 export const MAX_RESULT_BYTES = 128 * 1024;
 export const MAX_NODE_BYTES = 32 * 1024;
@@ -44,6 +45,7 @@ type Operation = {
   collection?: string;
   collectionOutput?: Resource;
   body?: z.ZodType;
+  referenceField?: string;
 };
 
 const list = ["list_id", "list", numericId] as const;
@@ -82,7 +84,7 @@ export const operations: Readonly<Record<string, Operation>> = {
   clickup_create_folderless_list: { provider: "clickup", method: "POST", path: "/api/v2/space/{space_id}/list",
     target: space, output: "list", body: z.strictObject({ name, assignee: z.number().int().positive().optional() }) },
   clickup_create_task: { provider: "clickup", method: "POST", path: "/api/v2/list/{list_id}/task",
-    target: list, output: "task", body: z.strictObject({
+    target: list, output: "task", referenceField: "description", body: z.strictObject({
       name,
       description: z.string().max(16000).optional(),
       assignees: users.optional(),
@@ -104,6 +106,7 @@ const nodeSchema = z.strictObject({
   after: z.array(nodeId).max(MAX_NODES - 1).default([]),
   target: z.union([z.string().max(256), z.strictObject({ from: nodeId, field: z.literal("id"), index: z.number().int().min(0).max(199).optional() })]).optional(),
   body: z.unknown().optional(),
+  reference: referenceSchema.optional(),
   top: z.number().int().min(1).max(100).optional(),
   continuation: z.string().min(1).max(4096).optional(),
   pages: z.number().int().min(1).max(MAX_PAGES).default(1),
@@ -128,6 +131,9 @@ const unifiedFields = {
 };
 const unifiedNode = nodeSchema.extend(unifiedFields);
 export const unifiedPlanSchema = z.strictObject({ nodes: z.array(unifiedNode).min(1).max(MAX_NODES) });
+export const referencePlanSchema = z.strictObject({
+  nodes: z.array(unifiedNode.extend({ reference: referenceSchema })).min(1).max(MAX_NODES)
+});
 export type Node = z.output<typeof nodeSchema> & Partial<z.output<typeof unifiedNode>>;
 export type BatchPlan = { nodes: Node[] };
 
@@ -184,6 +190,7 @@ export function validatePlan(input: unknown, provider: Provider | "unified", wri
       if (!body.success) return invalidPlan();
       node.body = body.data;
     } else if (node.body !== undefined && node.operation !== "compiled_write") return invalidPlan();
+    assertReferenceWrite(node, op);
     if (op.target) {
       if (typeof node.target === "string") {
         if (!op.target[2].safeParse(node.target).success) return invalidPlan();

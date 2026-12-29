@@ -1,7 +1,7 @@
 import Std
 
 /-!
-Executable models for the December connectivity repair. These models do not
+Executable models for bounded connectivity contracts. These models do not
 execute TypeScript or Zod. Library parsing, JSON/UTF-8 byte measurement, canonical
 schema serialization, HTTP effects, and the adapter call sites remain separate
 refinement obligations documented in CONNECTIVITY_FORMAL_VERIFICATION.md.
@@ -255,9 +255,9 @@ example : registeredAuthTypes.all (fun kind => (classifyAuth kind).isSome) = tru
 example : planAuthentication ⟨true, true, true⟩ ⟨"bearer", true⟩ = some .bearer := by decide
 example : planAuthentication ⟨true, true, true⟩ ⟨"unregistered-auth", true⟩ = none := by decide
 
-/-! ## Exact stock ClickUp contract selection -/
+/-! ## Exact registered legacy contract selection -/
 
-structure ClickUpContext where
+structure ContractContext where
   specVersion : String
   origin : String
   basePath : String
@@ -274,90 +274,154 @@ structure ClickUpContext where
   operation : String
   deriving DecidableEq
 
-structure KnownClickUpSchemas where
-  legacyUser : String
-  currentUser : String
-  legacyTeams : String
-  currentTeams : String
+structure ContractProfile where
+  specVersion : String
+  origin : String
+  basePath : String
+  authType : String
+  schemeName : String
+  secretRef : String
+  deriving DecidableEq
 
-def clickUpContextAllowed (context : ClickUpContext) : Bool :=
-  decide (context.specVersion = "openapi-3.1" ∧ context.origin = "https://api.clickup.com" ∧
-    context.basePath = "/api" ∧ context.authType = "apiKeyAuthorization" ∧
-    context.schemeName = "Authorization_Token" ∧ context.secretRef = "XENO_CONNECTION_VAULT_ONLY" ∧
+structure RegisteredSchemaUpgrade where
+  path : String
+  operation : String
+  legacy : String
+  current : String
+  deriving DecidableEq
+
+/-- The host supplies a trusted registry, not a caller-selected profile. Each
+    entry binds the exact route and operation to a legacy/current signature pair.
+    Canonical serialization and registry provenance remain host obligations. -/
+structure KnownContractSchemas where
+  profile : ContractProfile
+  entries : List RegisteredSchemaUpgrade
+
+def contractContextAllowed (context : ContractContext) (profile : ContractProfile) : Bool :=
+  decide (context.specVersion = profile.specVersion ∧ context.origin = profile.origin ∧
+    context.basePath = profile.basePath ∧ context.authType = profile.authType ∧
+    context.schemeName = profile.schemeName ∧ context.secretRef = profile.secretRef ∧
+    context.authType ∈ registeredAuthTypes ∧
     context.method = "GET" ∧ context.effect = "read" ∧ context.extension = none ∧
     context.pathParameters = 0 ∧ context.queryParameters = 0 ∧ context.hasBody = false)
 
-def schemaPair (context : ClickUpContext) (known : KnownClickUpSchemas) : Option (String × String) :=
-  if context.path = "/api/v2/user" ∧ context.operation = "GetAuthorizedUser"
-  then some (known.legacyUser, known.currentUser)
-  else if context.path = "/api/v2/team" ∧ context.operation = "GetAuthorizedTeams"
-  then some (known.legacyTeams, known.currentTeams) else none
+def lookupSchemaUpgrade (context : ContractContext) :
+    List RegisteredSchemaUpgrade → Option RegisteredSchemaUpgrade
+  | [] => none
+  | entry :: rest =>
+    if context.path = entry.path ∧ context.operation = entry.operation
+    then some entry else lookupSchemaUpgrade context rest
 
-/-- Return the original schema signature unless the exact legacy contract
-    matches. Current and custom schemas use the original response validator. -/
-def selectClickUpSchema (context : ClickUpContext) (known : KnownClickUpSchemas)
+theorem lookup_requires_exact_route {context entries selected}
+    (found : lookupSchemaUpgrade context entries = some selected) :
+    selected ∈ entries ∧ context.path = selected.path ∧ context.operation = selected.operation := by
+  induction entries with
+  | nil => simp [lookupSchemaUpgrade] at found
+  | cons entry rest ih =>
+    simp only [lookupSchemaUpgrade] at found
+    split at found
+    · rename_i matched
+      cases Option.some.inj found
+      exact ⟨by simp, matched⟩
+    · obtain ⟨member, matched⟩ := ih found
+      exact ⟨List.mem_cons_of_mem entry member, matched⟩
+
+/-- Return the original signature unless the trusted context, route, operation
+    and legacy signature match. The first exact route entry is selected. -/
+def selectContractSchema (context : ContractContext) (known : KnownContractSchemas)
     (signature : String) : String :=
-  if clickUpContextAllowed context then
-    match schemaPair context known with
-    | some (legacy, current) => if signature = legacy then current else signature
+  if contractContextAllowed context known.profile then
+    match lookupSchemaUpgrade context known.entries with
+    | some entry => if signature = entry.legacy then entry.current else signature
     | none => signature
   else signature
 
-theorem changed_clickup_schema_requires_context {context known signature}
-    (changed : selectClickUpSchema context known signature ≠ signature) :
-    clickUpContextAllowed context = true := by
-  by_cases allowed : clickUpContextAllowed context = true
+theorem changed_schema_requires_context {context known signature}
+    (changed : selectContractSchema context known signature ≠ signature) :
+    contractContextAllowed context known.profile = true := by
+  by_cases allowed : contractContextAllowed context known.profile = true
   · exact allowed
-  · simp [selectClickUpSchema, allowed] at changed
+  · simp [selectContractSchema, allowed] at changed
 
-theorem unknown_auth_keeps_original_clickup_schema (context known signature)
-    (unsupported : context.authType ≠ "apiKeyAuthorization") :
-    selectClickUpSchema context known signature = signature := by
-  simp [selectClickUpSchema, clickUpContextAllowed, unsupported]
+theorem unmatched_auth_keeps_original_schema (context known signature)
+    (unmatched : context.authType ≠ known.profile.authType) :
+    selectContractSchema context known signature = signature := by
+  simp [selectContractSchema, contractContextAllowed, unmatched]
 
-theorem nonread_keeps_original_clickup_schema (context known signature)
+theorem unregistered_auth_keeps_original_schema (context known signature)
+    (unregistered : context.authType ∉ registeredAuthTypes) :
+    selectContractSchema context known signature = signature := by
+  simp [selectContractSchema, contractContextAllowed, unregistered]
+
+theorem nonread_keeps_original_schema (context known signature)
     (nonread : context.method ≠ "GET" ∨ context.effect ≠ "read") :
-    selectClickUpSchema context known signature = signature := by
+    selectContractSchema context known signature = signature := by
   rcases nonread with method | effect
-  · simp [selectClickUpSchema, clickUpContextAllowed, method]
-  · simp [selectClickUpSchema, clickUpContextAllowed, effect]
+  · simp [selectContractSchema, contractContextAllowed, method]
+  · simp [selectContractSchema, contractContextAllowed, effect]
 
-theorem foreign_origin_keeps_original_clickup_schema (context known signature)
-    (foreign : context.origin ≠ "https://api.clickup.com") :
-    selectClickUpSchema context known signature = signature := by
-  simp [selectClickUpSchema, clickUpContextAllowed, foreign]
+theorem foreign_origin_keeps_original_schema (context known signature)
+    (foreign : context.origin ≠ known.profile.origin) :
+    selectContractSchema context known signature = signature := by
+  simp [selectContractSchema, contractContextAllowed, foreign]
 
-theorem unregistered_clickup_schema_unchanged (context known signature)
-    (unknown : signature ≠ known.legacyUser ∧ signature ≠ known.legacyTeams) :
-    selectClickUpSchema context known signature = signature := by
-  by_cases allowed : clickUpContextAllowed context = true
-  · by_cases user : context.path = "/api/v2/user" ∧ context.operation = "GetAuthorizedUser"
-    · simp [selectClickUpSchema, allowed, schemaPair, user, unknown.1]
-    · by_cases teams : context.path = "/api/v2/team" ∧ context.operation = "GetAuthorizedTeams"
-      · simp [selectClickUpSchema, allowed, schemaPair, teams, unknown.2]
-      · simp [selectClickUpSchema, allowed, schemaPair, user, teams]
-  · simp [selectClickUpSchema, allowed]
+theorem unregistered_route_keeps_original_schema (context known signature)
+    (missing : lookupSchemaUpgrade context known.entries = none) :
+    selectContractSchema context known signature = signature := by
+  simp [selectContractSchema, missing]
 
-theorem changed_clickup_schema_was_exact_legacy (context known signature)
-    (changed : selectClickUpSchema context known signature ≠ signature) :
-    signature = known.legacyUser ∨ signature = known.legacyTeams := by
-  by_cases user : signature = known.legacyUser
-  · exact Or.inl user
-  · by_cases teams : signature = known.legacyTeams
-    · exact Or.inr teams
-    · exact False.elim (changed (unregistered_clickup_schema_unchanged context known signature ⟨user, teams⟩))
+theorem selected_current_schema_unchanged (context known entry)
+    (selected : lookupSchemaUpgrade context known.entries = some entry) :
+    selectContractSchema context known entry.current = entry.current := by
+  simp [selectContractSchema, selected]
 
-private def exampleUserContext : ClickUpContext :=
-  ⟨"openapi-3.1", "https://api.clickup.com", "/api", "apiKeyAuthorization",
+theorem changed_schema_was_exact_registered_legacy {context known signature}
+    (changed : selectContractSchema context known signature ≠ signature) :
+    ∃ entry ∈ known.entries, context.path = entry.path ∧
+      context.operation = entry.operation ∧ signature = entry.legacy := by
+  unfold selectContractSchema at changed
+  split at changed
+  · cases found : lookupSchemaUpgrade context known.entries with
+    | none => simp [found] at changed
+    | some entry =>
+      simp only [found] at changed
+      split at changed
+      · rename_i legacy
+        obtain ⟨member, route, operation⟩ := lookup_requires_exact_route found
+        exact ⟨entry, member, route, operation, legacy⟩
+      · contradiction
+  · contradiction
+
+theorem unregistered_schema_unchanged (context known signature)
+    (unregistered : ∀ entry ∈ known.entries, signature ≠ entry.legacy) :
+    selectContractSchema context known signature = signature := by
+  by_cases same : selectContractSchema context known signature = signature
+  · exact same
+  · obtain ⟨entry, member, _, _, legacy⟩ := changed_schema_was_exact_registered_legacy same
+    exact False.elim (unregistered entry member legacy)
+
+private def exampleProfile : ContractProfile :=
+  ⟨"openapi-3.1", "https://api.service.example", "/api", "apiKeyAuthorization",
+   "Authorization_Token", "XENO_CONNECTION_VAULT_ONLY"⟩
+
+private def exampleContext : ContractContext :=
+  ⟨"openapi-3.1", "https://api.service.example", "/api", "apiKeyAuthorization",
    "Authorization_Token", "XENO_CONNECTION_VAULT_ONLY", "GET", "read", none,
-   0, 0, false, "/api/v2/user", "GetAuthorizedUser"⟩
+   0, 0, false, "/api/v1/profile", "ReadProfile"⟩
 
-private def exampleSchemas : KnownClickUpSchemas :=
-  ⟨"legacy-user", "current-user", "legacy-teams", "current-teams"⟩
+private def exampleSchemas : KnownContractSchemas :=
+  ⟨exampleProfile,
+   [⟨"/api/v1/profile", "ReadProfile", "legacy-profile", "current-profile"⟩,
+    ⟨"/api/v1/groups", "ReadGroups", "legacy-groups", "current-groups"⟩]⟩
 
-example : selectClickUpSchema exampleUserContext exampleSchemas "legacy-user" = "current-user" := by decide
-example : selectClickUpSchema exampleUserContext exampleSchemas "current-user" = "current-user" := by decide
-example : selectClickUpSchema exampleUserContext exampleSchemas "custom-user" = "custom-user" := by decide
+example : selectContractSchema exampleContext exampleSchemas "legacy-profile" = "current-profile" := by decide
+example : selectContractSchema exampleContext exampleSchemas "current-profile" = "current-profile" := by decide
+example : selectContractSchema exampleContext exampleSchemas "custom-profile" = "custom-profile" := by decide
+example : selectContractSchema { exampleContext with operation := "UnregisteredOperation" }
+    exampleSchemas "legacy-profile" = "legacy-profile" := by decide
+example : selectContractSchema { exampleContext with authType := "unregistered-auth" }
+    { exampleSchemas with profile := { exampleProfile with authType := "unregistered-auth" } }
+    "legacy-profile" = "legacy-profile" := by decide
 
 #print axioms citation_projection_bounded
 #print axioms citation_projection_preserves_identity
@@ -367,7 +431,9 @@ example : selectClickUpSchema exampleUserContext exampleSchemas "custom-user" = 
 #print axioms accepted_header_is_safe
 #print axioms unknown_auth_never_produces_dispatch_plan
 #print axioms anonymous_plan_requires_explicit_none
-#print axioms changed_clickup_schema_was_exact_legacy
-#print axioms unregistered_clickup_schema_unchanged
+#print axioms unregistered_auth_keeps_original_schema
+#print axioms changed_schema_was_exact_registered_legacy
+#print axioms unregistered_schema_unchanged
+#print axioms selected_current_schema_unchanged
 
 end Xeno.ConnectivityContracts

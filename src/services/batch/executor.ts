@@ -10,6 +10,7 @@ import {
   jsonBytes, MAX_NODE_BYTES, MAX_PROVIDER_BYTES, MAX_RESULT_BYTES, operationFor, resultId
 } from "./plan.js";
 import type { BatchPlan, Node, Provider } from "./plan.js";
+import { invalidReference, referenceDispatchGuard } from "./reference.js";
 
 const GRAPH = "https://graph.microsoft.com";
 const GRAPH_BATCH = GRAPH + "/v1.0/$batch";
@@ -125,6 +126,7 @@ export async function executePlan(plan: BatchPlan, caller: AbortSignal, executio
   const started = executionFor(plan.nodes[0]!).clock.nowMs();
   const results = new Map<string, BatchItem>();
   const byId = new Map(plan.nodes.map(node => [node.id, node]));
+  const referenceGuards = new Map(plan.nodes.map(node => [node.id, referenceDispatchGuard(node, operationFor(node))]));
   let usedBytes = RESULT_METADATA_BYTES + (plan.nodes[0]?.connection ? 128 * plan.nodes.length : 0);
   let logicalRequests = 0;
   let httpRequests = 0;
@@ -148,16 +150,22 @@ export async function executePlan(plan: BatchPlan, caller: AbortSignal, executio
 
   async function send(run: Execution, request: HttpFetchRequest, prepared: readonly Prepared[], write?: Node, claim?: () => void) {
     if (signal.aborted) return batchError("batch_cancelled");
+    const referenceGuard = write ? referenceGuards.get(write.id) : undefined;
+    referenceGuard?.(request);
     run.preflight(prepared, run.bucket);
     const transport = run.transport(request.url);
     let dispatched = false;
-    const response = await transport.send({
+    const outbound: HttpFetchRequest = {
       ...request, signal, timeoutMs: 5_000, maxResponseBytes: MAX_PROVIDER_BYTES,
       beforeDispatch: () => {
         if (!batchRequestBoundProved(logicalRequests, prepared.length, signal.aborted)) {
           return batchError(signal.aborted ? "batch_cancelled" : "batch_request_limit");
         }
         if (dispatched) return batchError("batch_dispatch_reused");
+        if (referenceGuard) {
+          referenceGuard(outbound);
+          if (outbound.url !== request.url) return invalidReference();
+        } else if (write?.reference !== undefined) return invalidReference();
         run.admit(prepared, run.bucket, write ? { node: write.id, intent: write.intent! } : undefined, () => {
           // Sample after SQLite acquires the write lock, even when timers could not fire.
           const now = run.clock.nowMs();
@@ -169,7 +177,8 @@ export async function executePlan(plan: BatchPlan, caller: AbortSignal, executio
         logicalRequests += prepared.length;
         httpRequests++;
       }
-    });
+    };
+    const response = await transport.send(outbound);
     if (!dispatched) return batchError("batch_transport_required");
     return response;
   }

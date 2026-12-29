@@ -15,6 +15,7 @@
 | Duplicate, export, import or reauthenticate a connection | [Connection lifecycle](CONNECTION_LIFECYCLE.md) |
 | Review a replacement API specification or restore a revision | [Connection contracts](CONNECTION_CONTRACTS.md) |
 | Run bounded reads or reviewed OpenAPI write plans | [Bounded batches](BOUNDED_BATCHES.md) |
+| Compose services with explicit reference and disclosure contracts | [Service ensembles](SERVICE_ENSEMBLES.md) |
 | Diagnose a failed dashboard import | [Import diagnostics](IMPORT_DIAGNOSTICS.md) |
 | Distinguish deployed MCP authorization, aliases, generations and provider failures | [Read-only connectivity diagnostics](CONNECTIVITY_DIAGNOSTICS.md) |
 | Start a generic API contract or use a provider example | [Generic templates](../templates/README.md) and [API examples](../examples/api/README.md) |

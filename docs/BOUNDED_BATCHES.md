@@ -36,6 +36,8 @@ Personal Zotero batches return the saved contract’s bounded projection: `key`,
 
 The unified `/mcp` endpoint adds `unified_read_batch` for eligible reads and `prepare_unified_batch_write`, `execute_unified_batch_write`, and `unified_batch_receipts` for eligible writes. Each node names a connection alias. Use the selectors shown by authenticated `tools/list`. An alias does not grant access. The per-connection endpoint excludes these tools.
 
+For supported existing-document locators, `prepare_reference_batch_write` prepares a reference-only plan using the same approval and durable-receipt flow. Every node must use a registered reference field, an exact reviewed locator string and explicit metadata-disclosure consent. This path does not fetch the source document, change its sharing settings, or request a native integration feature. Source and recipient access remain unverified. See [service ensembles](SERVICE_ENSEMBLES.md) for the accepted locator profile, constraints and proof boundary.
+
 For example, submit this plan to `unified_read_batch` with your own aliases. Graph reads share an envelope only within the same connection. The third node uses the first returned Zotero item's key. An empty result, missing key or partial page prevents that lookup.
 
 ```json

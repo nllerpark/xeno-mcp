@@ -158,6 +158,11 @@ const targets = [
     targetFile: join(rootDir, "src", "verified", "proved-batch.ts")
   },
   {
+    label: "Reviewed existing reference write guard",
+    leanFile: join(rootDir, "formal", "ServiceEnsemble.lean"),
+    targetFile: join(rootDir, "src", "verified", "proved-reference.ts")
+  },
+  {
     label: "Connection icon presentation model, SQL catalog and decoders",
     leanFile: join(rootDir, "formal", "VerifiedConnectionIcons.lean"),
     targetFile: join(rootDir, "src", "verified", "proved-connection-icons.ts")

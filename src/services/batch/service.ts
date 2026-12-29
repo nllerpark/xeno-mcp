@@ -21,8 +21,9 @@ import { isGraphProfileId } from "../microsoft/graph-oauth.js";
 import { graphAccessOperationAllowed, isGraphAccessConnection } from "../microsoft/graph-access-token.js";
 import { executePlan, graphNextLink, providerCooldownUntil } from "./executor.js";
 import type { Execution, Prepared } from "./executor.js";
-import { batchPlanSchema, invalidPlan, jsonBytes, MAX_RESULT_BYTES, operationFor, operations, unifiedPlanSchema, validatePlan } from "./plan.js";
+import { batchPlanSchema, invalidPlan, jsonBytes, MAX_RESULT_BYTES, operationFor, operations, referencePlanSchema, unifiedPlanSchema, validatePlan } from "./plan.js";
 import type { BatchPlan, Node, Provider } from "./plan.js";
+import { assertReferenceWrite, referenceOnlyReview } from "./reference.js";
 
 const origins = {
   clickup: "https://api.clickup.com",
@@ -181,6 +182,7 @@ class ConnectionBatch {
   bind(node: Node, dependencies: BatchAccess[]): BoundNode {
     const { conn, provider } = this;
     const spec = operationFor(node);
+    assertReferenceWrite(node, spec);
     if (spec.provider !== provider) return denied();
     const op = provider === "compiled"
       ? conn.compiledIr.operations.find(o => o.toolName === node.tool && (node.operation === "compiled_read"
@@ -357,17 +359,19 @@ async function runBatch(env: HostEnvironment, ledger: Ledger, plan: BatchPlan,
         tool: op.toolName, scope: op.requiredScope, ...op.batchEffect }];
     });
     const digest = await env.crypto.sha256Hex(JSON.stringify(["batch-v3", contracts, plan, effects]));
+    const referenceReview = referenceOnlyReview(plan.nodes);
+    const review = { plan, effects, ...(referenceReview ? { referenceReview } : {}) };
     signal.throwIfAborted();
     // A late missing credential scope must never follow an earlier side effect.
-    for (const [batch, grants] of groups) await batch.checkCredential(grants, { plan, effects });
+    for (const [batch, grants] of groups) await batch.checkCredential(grants, review);
     signal.throwIfAborted();
     if (!approval) {
       const id = "bat_" + Array.from(env.crypto.randomBytes(16), (n) => n.toString(16).padStart(2, "0")).join("");
-      if (jsonBytes({ approval: { id, digest }, expiresAtMs: Number.MAX_SAFE_INTEGER, plan, effects }) > MAX_RESULT_BYTES) {
+      if (jsonBytes({ approval: { id, digest }, expiresAtMs: Number.MAX_SAFE_INTEGER, ...review }) > MAX_RESULT_BYTES) {
         return invalidPlan();
       }
       const expiresAtMs = ledger.approve({ id, digest, members }, () => env.clock.nowMs());
-      return { approval: { id, digest }, expiresAtMs, plan, effects };
+      return { approval: { id, digest }, expiresAtMs, ...review };
     }
     if (digest !== approval.digest) throw new XenoError("batch_plan_changed", "Batch plan differs from confirmation", 409);
     confirmed = { ...approval, members };
@@ -431,7 +435,7 @@ export function registerUnifiedBatchTools(input: Registration & { connections: S
   const ledger = store.batches;
   if (!ledger || !env.connectionHttp) return;
   const batches = new Map<string, ConnectionBatch>();
-  const reads: string[] = [], available: string[] = [];
+  const reads: string[] = [], available: string[] = [], references: string[] = [];
   const writers = new Map<ConnectionBatch, BatchGrant[]>();
   for (const conn of input.connections) {
     const provider = batchProvider(conn) ?? compiledProvider(conn);
@@ -446,6 +450,9 @@ export function registerUnifiedBatchTools(input: Registration & { connections: S
     if (read.length) reads.push(describe(read));
     const write = allowed.filter(({ op }) => op.effect === "write");
     if (write.length) writers.set(batch, write.map(({ op }) => operationGrant(op)));
+    const reference = write.filter(({ key }) => operations[key]?.referenceField !== undefined);
+    if (reference.length) references.push(conn.alias + " [" + reference.map(({ key }) =>
+      key + " (reference.to=" + operations[key]!.referenceField + ")").join(", ") + "]");
   }
   const tool = registerTool(input, name => name, new Set());
   const run = (args: unknown, signal: AbortSignal, write: boolean, approval?: Approval) =>
@@ -456,6 +463,15 @@ export function registerUnifiedBatchTools(input: Registration & { connections: S
   if (reads.length) tool("unified_read_batch", "Run a bounded read DAG across granted connections." + guide +
     reads.join(", "), unifiedPlanSchema, (args, signal) => run(args, signal, false));
   if (!writers.size) return;
+  if (references.length) tool("prepare_reference_batch_write",
+    "Review new destination records containing existing canonical file locators. Every node requires an explicit reference and matching literal body field. " +
+    "No source API call, content read or sharing change is requested. Source permissions and recipient access are not inspected. " +
+    "No paid native integration is required by this API path. Execute the reviewed plan once with execute_unified_batch_write." +
+    " Locator syntax: https://app.box.com/file/<id> or https://<tenant>.app.box.com/file/<id>, exact lowercase hostname, " +
+    "a positive 1-20 digit ID without leading zeros, and no query, fragment, userinfo or port. " +
+    "Specify connection alias, literal target and stable intent per node. Allowed reference selectors " +
+    references.join(", "), referencePlanSchema,
+    (args, signal) => run(referencePlanSchema.parse(args), signal, true));
   tool("prepare_unified_batch_write", "Review a non-atomic DAG with stable intent IDs. For compiled_write specify tool, literal args and JSON body when required. " +
     "Explicit transfers require a matching reviewed body field and a complete source read." +
     guide + available.join(", "), unifiedPlanSchema, (args, signal) => run(args, signal, true));

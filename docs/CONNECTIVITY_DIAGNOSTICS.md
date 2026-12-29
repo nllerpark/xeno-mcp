@@ -36,13 +36,12 @@ After complete discovery, add the optional probes:
 python3 scripts/xeno_readonly_diag.py \
   --resource https://xeno.example/mcp --repo . --alias academic \
   --probe --probe-connections \
-  --zotero-alias sample_library \
-  --clickup-alias sample_tasks
+  --zotero-alias sample_library
 ```
 
-Repeat `--clickup-alias` for another authorized connection, up to four. Default aliases are `academic`, `zotero` and `clickup`; use the aliases from your own tool inventory. Named Zotero and ClickUp probes require the unified endpoint. Academic discovery and its probe also support a connection-specific endpoint.
+Use the aliases from your own tool inventory. Additional supported connection selectors are listed by `--help`; they are explicit operator inputs, not inferred accounts. Named connection probes require the unified endpoint. Academic discovery and its probe also support a connection-specific endpoint.
 
-The script calls only recognized scholarly search, Zotero item search and ClickUp authorized-workspace reads. Each must advertise `readOnlyHint: true` without a contradictory destructive hint. Missing read annotations or an unfamiliar input schema cause a skipped probe. Older XENO deployments may omit these annotations, so discovery can succeed while a probe is skipped until the server is upgraded. These annotations are a declaration by the trusted server, not an independent proof of the implementation's effects.
+The script calls only recognized scholarly search, library item search and authorized-workspace reads. Each must advertise `readOnlyHint: true` without a contradictory destructive hint. Missing read annotations or an unfamiliar input schema cause a skipped probe. Older XENO deployments may omit these annotations, so discovery can succeed while a probe is skipped until the server is upgraded. These annotations are a declaration by the trusted server, not an independent proof of the implementation's effects.
 
 Academic probes select providers from the discovered schema and make one small query per provider without automatic retries. The script understands the current flat query contract and a legacy nested-query contract. The current managed Academic Search runtime registers OpenAlex, arXiv, Crossref and Semantic Scholar. A legacy deployment may expose a different schema or a provider such as PubMed; the script follows the discovered enum instead of inferring the deployed build from the local source tree. Zotero probes likewise distinguish current personal-library flat arguments from compiled nested query arguments.
 
@@ -89,13 +88,13 @@ python3 scripts/xeno_readonly_diag.py \
 
 This sends a separate key only to `GET https://api.zotero.org/keys/current`. It reports `library`, `notes` and `write` only when they are JSON booleans, and optionally a user-ID equality flag. It does not print the key, user ID, username or group list, and it does not read XENO's credential vault. A 403 leaves unknown permission flags as `null`; it does not invent `write: false`. [Zotero key permissions](https://www.zotero.org/support/dev/web_api/v3/basics#other_urls)
 
-## Zotero and ClickUp results
+## Library metadata and provider response contracts
 
 The built-in compiled Zotero OAuth read path may return a separately versioned `citationMetadata` sidecar. The existing `data` contract stays unchanged. The sidecar retains allowlisted creators, identifiers and publication fields within fixed row, creator, string and byte limits. If those constraints fail, the read returns `upstream_response_schema_mismatch`; it does not return a partial citation sidecar or silently truncate an author list. Imported custom contracts do not opt into it based on their names. The managed personal-key read path already returns the provider item metadata and has its own note-access checks.
 
 A successful bodyless Zotero update returns `newVersion: null` and a separately named `responseVersion` when its `Last-Modified-Version` header is a safe nonnegative integer. The header is an observation, not a verified next item-version precondition. Read the item separately, when authorized, before constructing a later conditional update. The receipt code does not perform a hidden read or replay the write. [Zotero write requests](https://www.zotero.org/support/dev/web_api/v3/write_requests)
 
-ClickUp personal API keys use the explicit raw `Authorization` strategy. A provider 200 followed by `upstream_response_schema_mismatch` is distinct from an egress denial or a token failure. Compatibility handling is confined to the exact stock contract; it does not relax unrelated imported response schemas. An unrecognized stored authentication strategy must fail before creating a connection transport or sending a request. [ClickUp authentication](https://developer.clickup.com/docs/authentication)
+An explicit raw `Authorization` strategy is distinct from a bearer-token strategy. A provider 200 followed by `upstream_response_schema_mismatch` is distinct from an egress denial or a token failure. Compatibility handling requires an exact registered contract; it does not relax unrelated imported response schemas. An unrecognized stored authentication strategy must fail before creating a connection transport or sending a request.
 
 ## Reproduce checks and retain the boundaries
 
