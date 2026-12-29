@@ -3280,15 +3280,13 @@ function createActiveApp(env: HostEnvironment): XenoApp {
       return jsonResponse(400, { error: "verified_onboarding_required" });
     }
     if (body.startOAuth === true) {
-      if (conn.compiledIr.auth.type === "apiKeyAuthorization") {
-        return jsonResponse(400, { error: "unsupported_auth_policy", error_description: "Raw Authorization API keys do not use OAuth reconnect" });
+      if (conn.compiledIr.auth.type !== "oauth2AuthorizationCode") {
+        return jsonResponse(400, { error: "unsupported_auth_policy", error_description: "OAuth reconnect requires an OAuth connection." });
       }
-      const issuer =
-        typeof body.issuer === "string" && body.issuer.length > 0
-          ? body.issuer
-          : conn.compiledIr.auth.type === "oauth2AuthorizationCode"
-            ? conn.compiledIr.auth.issuer
-            : conn.compiledIr.baseOrigin;
+      const issuer = conn.compiledIr.auth.issuer;
+      if (body.issuer !== undefined && body.issuer !== issuer) {
+        return jsonResponse(400, { error: "issuer_mismatch" });
+      }
       const statePlain = env.crypto.randomToken("cst_", 24);
       const cookieBind = env.crypto.randomToken("ccb_", 24);
       const verifierPlain = env.crypto.randomToken("cpv_", 40);

@@ -174,6 +174,10 @@ describe("connection portability and credential isolation", () => {
         expect(await response.json()).toMatchObject({ error: "new_connection_required" });
       }
       expect((await post(path + "/reauthenticate", { ...request, providerSubject })).status).toBe(400);
+      const oauth = await post(path + "/reconnect", { startOAuth: true, issuer: "https://untrusted.example" });
+      expect(oauth.status).toBe(400);
+      expect(await oauth.json()).toMatchObject({ error: "unsupported_auth_policy" });
+      expect(oauth.headers.has("set-cookie")).toBe(false);
       expect(await store.getConnection(source.connectionId)).toEqual(source);
     });
 
@@ -190,6 +194,7 @@ describe("connection portability and credential isolation", () => {
     });
     expect((await rotate("another-gh")).status).toBe(403);
     expect((await rotate("malformed-gh")).status).toBe(409);
+    expect((await rotate("ambiguous-gh")).status).toBe(409);
     expect((await rotate("invalid-gh")).status).toBe(409);
     expect(await host.store.getConnection(source.connectionId)).toEqual(source);
     expect((await rotate("rotated-gh")).status).toBe(200);

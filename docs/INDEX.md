@@ -16,6 +16,7 @@
 | Review a replacement API specification or restore a revision | [Connection contracts](CONNECTION_CONTRACTS.md) |
 | Run bounded reads or reviewed OpenAPI write plans | [Bounded batches](BOUNDED_BATCHES.md) |
 | Diagnose a failed dashboard import | [Import diagnostics](IMPORT_DIAGNOSTICS.md) |
+| Distinguish deployed MCP authorization, aliases, generations and provider failures | [Read-only connectivity diagnostics](CONNECTIVITY_DIAGNOSTICS.md) |
 | Start a generic API contract or use a provider example | [Generic templates](../templates/README.md) and [API examples](../examples/api/README.md) |
 | Compare implemented hosts and deployment examples | [Hosting examples](../examples/hosting/README.md) |
 
@@ -23,6 +24,7 @@
 
 - [Scholarly tools, usage screenshots and verification](SCHOLARLY_SEARCH.md)
 - [Batch and effect verification](BATCH_SAFETY.md)
+- [Connectivity formal verification and runtime boundaries](CONNECTIVITY_FORMAL_VERIFICATION.md)
 
 ## Design, security and proof boundaries
 

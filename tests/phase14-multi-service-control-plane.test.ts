@@ -643,6 +643,12 @@ describe("Phase 14: Multi-Service Control Plane", () => {
     expect(((await badScope.json()) as { error: string }).error).toBe("scope_escalation_forbidden");
 
     // 3. Isolated per-connection callback: connA state rejected on connB callback & replay rejected!
+    const changedIssuer = await cpPost(`/admin/connections/${connA.connectionId}/reconnect`, {
+      startOAuth: true, issuer: "https://untrusted.example"
+    });
+    expect(changedIssuer.status).toBe(400);
+    expect(await changedIssuer.json()).toMatchObject({ error: "issuer_mismatch" });
+    expect(changedIssuer.headers.has("set-cookie")).toBe(false);
     const startOAuthRes = await cpPost(`/admin/connections/${connA.connectionId}/reconnect`, {
       startOAuth: true
     });

@@ -14,6 +14,7 @@ import {
 } from "../../verified/proved-impl.js";
 import { classifyZoteroStatusProvedHelper } from "../../verified/proved-helpers.js";
 import { ZOTERO_API_ORIGIN } from "./oauth1.js";
+import { zoteroUpdateReceipt, type ZoteroUpdateReceipt } from "./results.js";
 
 const ZOTERO_USER_ID_RE = /^[0-9]{1,20}$/;
 const ZOTERO_KEY_RE = /^[A-Za-z0-9]{4,32}$/;
@@ -526,11 +527,7 @@ export class ZoteroApiClient {
     boundUserId: string,
     apiKey: string,
     input: ZoteroUpdateItemInput
-  ): Promise<{
-    library: string;
-    itemKey: string;
-    newVersion: number | null;
-  }> {
+  ): Promise<ZoteroUpdateReceipt> {
     const uid = assertValidUserId(boundUserId);
     const safeKey = assertValidZoteroKey(input.itemKey, "itemKey");
     if (!Number.isInteger(input.expectedVersion) || input.expectedVersion < 0) {
@@ -573,13 +570,7 @@ export class ZoteroApiClient {
     if (res.status !== 204 && res.status !== 200) {
       throw mapUpstreamStatusToError(res.status, "updateItem");
     }
-    const vHeader = res.headers.get("last-modified-version");
-    const newVersion = vHeader !== null && /^\d+$/.test(vHeader) ? Number(vHeader) : null;
-    return {
-      library: `users/${uid}`,
-      itemKey: safeKey,
-      newVersion
-    };
+    return zoteroUpdateReceipt(`users/${uid}`, safeKey, res.headers);
   }
 
   async createNote(
@@ -642,11 +633,7 @@ export class ZoteroApiClient {
     boundUserId: string,
     apiKey: string,
     input: ZoteroUpdateNoteInput
-  ): Promise<{
-    library: string;
-    itemKey: string;
-    newVersion: number | null;
-  }> {
+  ): Promise<ZoteroUpdateReceipt> {
     const uid = assertValidUserId(boundUserId);
     const safeKey = assertValidZoteroKey(input.itemKey, "itemKey");
     if (!Number.isInteger(input.expectedVersion) || input.expectedVersion < 0) {
@@ -678,12 +665,6 @@ export class ZoteroApiClient {
     if (res.status !== 204 && res.status !== 200) {
       throw mapUpstreamStatusToError(res.status, "updateNote");
     }
-    const vHeader = res.headers.get("last-modified-version");
-    const newVersion = vHeader !== null && /^\d+$/.test(vHeader) ? Number(vHeader) : null;
-    return {
-      library: `users/${uid}`,
-      itemKey: safeKey,
-      newVersion
-    };
+    return zoteroUpdateReceipt(`users/${uid}`, safeKey, res.headers);
   }
 }

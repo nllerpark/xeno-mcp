@@ -46,8 +46,10 @@ export function lifecyclePanel(graphOAuth: boolean, zoteroOAuth: boolean, graphD
   </header>
   <div id="lc-content">
     ${CONTRACT_EDITOR_PANEL}
+    <button type="button" id="lc-retry" class="primary" hidden>Review again</button>
     <div id="lc-export" hidden>
-      <p>XENO checks the download for known connection credentials. Review paths and schema values for other private data before sharing.</p>
+      <p>This file contains the API configuration only. It excludes credentials, account identity and MCP grants.</p>
+      <p class="lc-hint">Review paths and schema values for other private data before sharing. Import requires a new connection.</p>
       <a class="lc-link" id="lc-download" download="xeno-connection-v1.json">Download JSON</a>
     </div>
     <div id="lc-fields" hidden>
@@ -56,6 +58,7 @@ export function lifecyclePanel(graphOAuth: boolean, zoteroOAuth: boolean, graphD
         <strong>Destination</strong> <code id="lc-destination"></code>
         <details open><summary id="lc-operation-count"></summary><ul id="lc-operations" tabindex="0"></ul></details>
         <details><summary>Inspect configuration</summary><pre id="lc-spec" tabindex="0"></pre></details>
+        <p class="lc-hint">This review lasts five minutes. Credentials, account details and MCP grants stay with the original connection.</p>
         <label class="lc-check"><input type="checkbox" id="lc-confirm"> I approve the destination and listed operations.</label>
         <label class="lc-check" id="lc-writes"><input type="checkbox" id="lc-write"> Allow the listed writes.</label>
         <label class="lc-check" id="lc-deletes"><input type="checkbox" id="lc-delete"> Allow DELETE or custom operations that may permanently remove data.</label>
@@ -145,13 +148,15 @@ export const LIFECYCLE_SCRIPT = String.raw`
     });
   }
   ${CONTRACT_EDITOR_SCRIPT}
-  let pending, busy = false;
+  let pending, retryReview, busy = false;
   const status = (message, error = false) => {
     el('status').textContent = message;
     el('status').classList.toggle('error', error);
   };
   const clear = () => {
-    pending = null; el('steps').textContent = ''; contract.clear();
+    pending = retryReview = null; contract.clear();
+    el('retry').hidden = true;
+    for (const name of ['steps', 'service', 'auth-type', 'destination', 'operation-count', 'warning']) el(name).textContent = '';
     for (const name of ['key', 'alias', 'subject', 'file']) el(name).value = '';
     for (const name of ['confirm', 'write', 'delete']) el(name).checked = false;
     el('spec').textContent = ''; el('spec').parentElement.open = false;
@@ -176,11 +181,20 @@ export const LIFECYCLE_SCRIPT = String.raw`
     busy = true; el('fields').inert = true; el('close').disabled = true; contract.setBusy(true);
     try { await task(); }
     catch (error) {
+      if (error.authRequired) clear();
+      if (error.restartReview && pending?.summary) {
+        const { source, configuration } = pending;
+        clear();
+        retryReview = { source, configuration };
+        el('retry').hidden = false;
+        el('retry').focus();
+      }
       status(error.feedback || 'Request interrupted. Check Connected Services before retrying.', true);
       if (error.authRequired) {
         const link = document.createElement('a');
         link.href = '/admin/login'; link.textContent = 'Sign in to XENO';
         el('status').append(' ', link);
+        link.focus();
       }
     } finally {
       busy = false; el('fields').inert = false; el('close').disabled = false; contract.setBusy(false);
@@ -197,6 +211,7 @@ export const LIFECYCLE_SCRIPT = String.raw`
     });
     const data = await response.json();
     if (!response.ok) throw Object.assign(new Error(), {
+      restartReview: data.error === 'invalid_review',
       feedback: data.error_description || 'Request rejected. Reload and start again.'
     });
     return data;
@@ -231,8 +246,8 @@ export const LIFECYCLE_SCRIPT = String.raw`
       status('Microsoft sign-in is unavailable. Ask the XENO operator to configure the app.', true);
     } else status('');
   };
-  const review = data => {
-    pending = data;
+  const review = (data, source) => {
+    pending = { ...data, source };
     const s = data.summary;
     const aliases = new Set([...document.querySelectorAll('[data-alias]')].map(row => row.dataset.alias));
     const stem = s.service.toLowerCase().replace(/[^a-z0-9]+/g, '_').slice(0, 26).replace(/_+$/, '');
@@ -240,7 +255,8 @@ export const LIFECYCLE_SCRIPT = String.raw`
     while (aliases.has(stem + '_' + n)) n++;
     el('alias').value = stem + '_' + n;
     el('service').textContent = s.service;
-    el('auth-type').textContent = s.authentication;
+    el('auth-type').textContent = s.authentication === 'apiKeyAuthorization' ? 'API key in the Authorization header' :
+      s.authentication === 'bearer' ? 'Bearer token' : s.authentication === 'none' ? 'No authentication' : s.authentication;
     el('destination').textContent = s.destination;
     el('operation-count').textContent = s.operations.length + (s.operations.length === 1 ? ' operation' : ' operations');
     el('spec').textContent = JSON.stringify(JSON.parse(data.configuration), null, 2);
@@ -254,6 +270,16 @@ export const LIFECYCLE_SCRIPT = String.raw`
         s.key ? ' Only enter a credential if you trust this destination.' : s.oauth ? ' Sign in to authorize this account.' : ' This API uses no credential.');
     show(s.key, s.graph ? 'graph' : s.oauth ? 'zotero' : null, s.authentication);
   };
+  el('retry').addEventListener('click', () => run(async () => {
+    if (!retryReview) return;
+    const { source, configuration } = retryReview;
+    clear();
+    el('title').focus();
+    el('content').scrollTop = 0;
+    status('Checking configuration…');
+    // Recheck the source for a duplicate, including its current portability and alias.
+    review(source ? await post(source + '/duplicate', {}) : await post('config/review', { configuration }), source);
+  }));
   for (const button of document.querySelectorAll('[data-connection] [data-action]')) {
     button.addEventListener('click', () => run(async () => {
       const row = button.parentElement.dataset;
@@ -270,7 +296,7 @@ export const LIFECYCLE_SCRIPT = String.raw`
       }
       status('Preparing configuration…');
       const data = await post(row.connection + '/' + action, {});
-      if (action === 'duplicate') return review(data);
+      if (action === 'duplicate') return review(data, row.connection);
       el('download').href = URL.createObjectURL(new Blob([data.configuration], { type: 'application/json' }));
       el('export').hidden = false;
       status('');
@@ -281,7 +307,10 @@ export const LIFECYCLE_SCRIPT = String.raw`
     open('Review imported connection', 'XENO configuration');
     if (file.size > 512 * 1024) return status('Configuration exceeds 512 KiB.', true);
     status('Checking configuration…');
-    review(await post('config/review', { configuration: await file.text() }));
+    let configuration;
+    try { configuration = new TextDecoder('utf-8', { fatal: true }).decode(await file.arrayBuffer()); }
+    catch { return status('Choose a readable UTF-8 JSON export.', true); }
+    review(await post('config/review', { configuration }));
   }));
   const invalid = (name, message) => {
     status(message, true);

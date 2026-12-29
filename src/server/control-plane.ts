@@ -65,6 +65,7 @@ import { GraphOAuth, GRAPH_PROFILES, graphDeviceConfig, isGraphProfileId, type G
 import { graphAccessOperationAllowed, graphAccessProfile, isGraphAccessConnection, isGraphAccessToken,
   verifyGraphAccessToken } from "../services/microsoft/graph-access-token.js";
 import { ZoteroServiceAdapter } from "../services/zotero/adapter.js";
+import { projectZoteroRead, projectZoteroCitationMetadata } from "../services/zotero/results.js";
 import { ZOTERO_EGRESS_RULES } from "../services/zotero/oauth1.js";
 import { verifyZoteroPersonalKey } from "../services/zotero/personal-read.js";
 import { ZoteroBackoffState } from "../services/zotero/client.js";
@@ -104,6 +105,25 @@ export function validateRawAuthorizationConnectionCredential(
   if (!isScopeSubset(payload.grantedScopes, approvedScopes)) {
     throw new XenoError("scope_escalation_forbidden", "Credential scopes exceed policy-approved scopes", 400);
   }
+}
+
+// Recognize only the unchanged built-in OAuth policy for this bound library.
+// Imported/custom contracts and the personal-key adapter keep their own results.
+function stockZoteroReadUser(conn: ServiceConnectionRecord): string | null {
+  const ir = conn.compiledIr;
+  const userId = /^\/users\/([0-9]{1,20})$/.exec(ir.basePath)?.[1];
+  if (conn.authMode !== "oauth1_zotero" || conn.providerId !== "zotero" || !userId ||
+      conn.providerSubject !== "zotero:" + userId || ir.auth.type !== "apiKeyHeader" ||
+      ir.baseOrigin !== "https://api.zotero.org") return null;
+  const reads = new Set(ir.operations.filter(op => op.effect === "read").map(op => op.toolName));
+  if (!reads.size) return null;
+  const factory = ir.writeScopes.includes("zotero:write")
+    ? createZoteroDeclarativeFullPolicy : createZoteroDeclarativeReadPolicy;
+  const policy = factory(userId, ir.auth.secretRef);
+  const operations = policy.operations.filter(op => op.effect === "write" || reads.has(op.toolName!));
+  if (operations.filter(op => op.effect === "read").length !== reads.size) return null;
+  const stock = compileOpenApiToIR(createZoteroDeclarativeOpenApiSpec(userId), { ...policy, operations });
+  return JSON.stringify(stock) === JSON.stringify(ir) ? userId : null;
 }
 
 function jsonToolResult(data: unknown): CallToolResult {
@@ -1044,7 +1064,10 @@ export class MultiServiceControlPlane {
               {
                 title: `[${conn.alias}] ${op.operationId}`,
                 description: `${op.description} [connection=${conn.alias}, provider=${conn.providerId}, subject=${conn.providerSubject}]`,
-                inputSchema: strictValidator
+                inputSchema: strictValidator,
+                ...(op.effect === "read" && (op.method === "GET" || op.method === "HEAD")
+                  ? { annotations: { readOnlyHint: true, destructiveHint: false } }
+                  : {})
               },
               async (rawArgs) => {
                 let outboundSecret: string | undefined;
@@ -1189,6 +1212,12 @@ export class MultiServiceControlPlane {
                       type: "bearer",
                       token: credPayload.accessToken
                     });
+                  } else if (irAuth.type !== "none") {
+                    throw new XenoError(
+                      "unsupported_outbound_auth",
+                      "Unsupported outbound credential strategy",
+                      500
+                    );
                   }
 
                   // 5. Authorize one-use DispatchCapabilityMachine & build pinned URL
@@ -1322,16 +1351,31 @@ export class MultiServiceControlPlane {
                     }
                   }
                   assertNoRawAuthorizationEcho(data, outboundSecret);
+                  const rawProviderData = data;
+                  const zoteroUser = op.effect === "read" && responseValidator
+                    ? stockZoteroReadUser(liveConn) : null;
+                  if (zoteroUser) {
+                    data = projectZoteroRead(op.operationId, data, zoteroUser, args.path?.itemKey);
+                  }
                   const responseValue = hasJsonBody ? data : undefined;
                   const checked = responseValidator?.safeParse(responseValue);
                   if (checked?.success) data = checked.data;
+                  let citationMetadata: ReturnType<typeof projectZoteroCitationMetadata> | undefined;
+                  if (checked?.success && zoteroUser &&
+                      (op.operationId === "searchItems" || op.operationId === "getItem")) {
+                    citationMetadata = projectZoteroCitationMetadata(
+                      op.operationId, rawProviderData, zoteroUser, args.path?.itemKey
+                    );
+                  }
                   const outcome = cap.finalize({
                     transportTimedOut: false,
                     httpStatus: res.status,
-                    responseSchemaValid: checked?.success ?? true
+                    responseSchemaValid: (checked?.success ?? true) && citationMetadata !== null
                   });
-                  if (outcome === "response_schema_mismatch" && checked && !checked.success) {
-                    const issues = describeResponseIssues(checked.error, responseValue);
+                  if (outcome === "response_schema_mismatch") {
+                    const issues = checked && !checked.success
+                      ? describeResponseIssues(checked.error, responseValue)
+                      : "Zotero citation metadata failed bounded validation";
                     throw new XenoError(
                       "upstream_response_schema_mismatch",
                       `Upstream response validation failed (HTTP ${res.status}): ${issues}`,
@@ -1355,7 +1399,8 @@ export class MultiServiceControlPlane {
                     providerSubject: liveConn.providerSubject,
                     operation: exposedToolName,
                     status: res.status,
-                    data
+                    data,
+                    ...(citationMetadata ? { citationMetadata } : {})
                   });
                 } catch (err) {
                   return errorToolResult(sanitizeRawAuthorizationError(err, outboundSecret), context);

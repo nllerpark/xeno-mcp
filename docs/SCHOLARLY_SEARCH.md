@@ -33,7 +33,13 @@ The dashboard and Zotero search show synthetic examples prepared for this public
 
 `formal/ScholarlyPolicy.lean` proves origin, path, method, redirect, page, item and response-byte constraints in its request model. It proves fusion invariance under provider-reply permutation given at most one reply per provider, descending rank order, stable ties, consistent DOI evidence, and the explicit grant and exact version conditions for a modeled Zotero update. The abstract model includes PubMed and additional lookup paths beyond this runtime’s registered Academic Search tool contract.
 
-These results do not establish TypeScript refinement. The runtime retains M3’s metadata merger and Zotero response schemas. Runtime obligations include fixed request construction, streaming bounds, DNS, TLS, cancellation, SQLite transactions, schema checks, actual provider semantics and upstream enforcement of version conditions. Microsoft fixture tests exercise token refresh and the post-DNS authority check. Live Microsoft acceptance requires an authorized account session and a valid renewable grant.
+These results do not establish TypeScript refinement. The runtime retains M3’s identifier-based metadata merger and the existing compiled Zotero `data` schema. Exact stock OAuth reads may also return a bounded, separately versioned citation sidecar; the managed personal-key read path retains its provider metadata. Bodyless updates expose a response-header observation without claiming a newly verified item version. [Connectivity contracts and proof boundaries](CONNECTIVITY_FORMAL_VERIFICATION.md) Runtime obligations include fixed request construction, streaming bounds, DNS, TLS, cancellation, SQLite transactions, schema checks, actual provider semantics and upstream enforcement of version conditions. Microsoft fixture tests exercise token refresh and the post-DNS authority check. Live Microsoft acceptance requires an authorized account session and a valid renewable grant.
+
+## Diagnose a deployed client
+
+Use [the read-only session diagnostic](CONNECTIVITY_DIAGNOSTICS.md) to check the actual endpoint with an explicitly selected resource and existing grant. The tool inventory, alias, scope generation, serving Worker and provider status are separate observations. The diagnostic makes no refresh, reauthorization, provider write or deployment change. Its offline tests cover both current flat and legacy nested input schemas and preserve unknown HTTP or cooldown origins as unknown.
+
+The historical results below establish local behavior on their stated date. They do not establish the cause of a later ChatGPT connection failure or a deployed source revision.
 
 ## Integration verification on December 23, 2026
 

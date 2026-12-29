@@ -741,9 +741,21 @@ async function browserImport(appFetch: (req: Request) => Promise<Response>, orig
     const originalTimeout = window.setTimeout.bind(window);
     let injectedFailure = null;
     let registrationRequests = 0;
+    let lifecycleRegistrations = 0;
+    let duplicateRequests = 0;
     let contractRequests = 0;
     window.setTimeout = (callback, delay, ...args) => originalTimeout(callback, injectedFailure === 'timeout' && delay === 30000 ? 10 : delay, ...args);
     window.fetch = (path, options) => {
+      if (path.endsWith('/duplicate')) duplicateRequests++;
+      if (path === '/admin/connections/config/register') {
+        lifecycleRegistrations++;
+        if (injectedFailure === 'session') return Promise.resolve(new Response(null, { status: 401 }));
+        if (injectedFailure === 'review') {
+          const body = JSON.parse(options.body);
+          body.review = 'invalidated';
+          return originalFetch(path, { ...options, body: JSON.stringify(body) });
+        }
+      }
       if (path.endsWith('/contract-apply')) contractRequests++;
       if (path === '/admin/connections/import') {
         registrationRequests++;
@@ -823,10 +835,34 @@ async function browserImport(appFetch: (req: Request) => Promise<Response>, orig
         assert(lc('status').textContent.includes('Review the destination'), 'approval required');
         lc('confirm').click(); lc('next').click();
         assert(document.activeElement === lc('alias') && lc('alias').value && lc('alias').value !== 'browser_template', 'fresh editable alias');
-        assert(lc('subject').value !== 'synthetic-account', 'source identity omitted');
+        assert(!lc('subject').value, 'source identity omitted');
+        const checkActions = () => {
+          const bounds = lc('panel').getBoundingClientRect();
+          assert(bounds.left >= 0 && bounds.right <= innerWidth && bounds.top >= 0 && bounds.bottom <= innerHeight, 'dialog inside viewport');
+          assert(lc('content').scrollWidth <= lc('content').clientWidth, 'no credential form overflow');
+          for (const control of [lc('submit'), lc('back')]) {
+            const box = control.getBoundingClientRect();
+            assert(box.height >= 44 && box.left >= bounds.left && box.right <= bounds.right, 'usable credential action');
+          }
+        };
+        checkActions();
         lc('key').value = 'discard-on-back'; lc('back').click();
         assert(!lc('key').value && !lc('review').hidden, 'back clears credential');
         const reviewed = lc('spec').textContent;
+        const invalidateReview = async () => {
+          lc('confirm').checked = true; lc('next').click();
+          lc('subject').value = 'discard-on-expiration'; lc('key').value = 'discard-this-key';
+          const before = lifecycleRegistrations;
+          injectedFailure = 'review'; lc('submit').click(); await until(() => !lc('close').disabled);
+          injectedFailure = null;
+          assert(lc('fields').hidden && !lc('retry').hidden && !lc('key').value && !lc('subject').value, 'invalid review discards credentials');
+          assert(document.activeElement === lc('retry'), 'focus review recovery');
+          lc('retry').click(); await until(() => !lc('close').disabled);
+          assert(!lc('fields').hidden && !lc('review').hidden && lc('auth').hidden && !lc('confirm').checked, 'fresh review requires new approval');
+          assert(lc('spec').textContent === reviewed && lifecycleRegistrations === before + 1, 'review never repeats registration');
+        };
+        await invalidateReview();
+        assert(duplicateRequests === 2, 'duplicate recovery rechecks the original connection');
         const closed = new Promise(resolve => lc('panel').addEventListener('close', resolve, { once: true }));
         lc('close').click(); await closed;
         assert(document.activeElement === duplicate, 'dialog returns focus');
@@ -843,10 +879,30 @@ async function browserImport(appFetch: (req: Request) => Promise<Response>, orig
         await dismiss();
         assert(!lc('download').hasAttribute('href'), 'download cleared on close');
         lc('import').open = true;
-        const input = new DataTransfer();
-        input.items.add(new File([config], 'template.json', { type: 'application/json' }));
-        lc('file').files = input.files; lc('file').dispatchEvent(new Event('change'));
-        await until(() => !lc('close').disabled);
+        const upload = async contents => {
+          const input = new DataTransfer();
+          input.items.add(new File([contents], 'template.json', { type: 'application/json' }));
+          lc('file').files = input.files; lc('file').dispatchEvent(new Event('change'));
+          await until(() => !lc('close').disabled);
+        };
+        await upload(new Uint8Array([0xff, 0xfe]));
+        assert(lc('fields').hidden && lc('status').textContent.includes('UTF-8'), 'invalid encoding rejected');
+        await dismiss();
+        await upload(JSON.stringify({ ...JSON.parse(config), accessToken: 'forbidden-secret' }));
+        assert(lc('fields').hidden && lc('status').textContent.includes('Invalid or unsupported'), 'no registration from credential-bearing file');
+        assert(!lc('panel').textContent.includes('forbidden-secret'), 'invalid input never echoed');
+        await dismiss();
+        await upload(config);
+        await invalidateReview();
+        assert(duplicateRequests === 2, 'import recovery reviews the selected file');
+        lc('confirm').click(); lc('next').click(); checkActions();
+        lc('subject').value = 'expired-label'; lc('key').value = 'expired-secret';
+        injectedFailure = 'session'; lc('submit').click(); await until(() => !lc('close').disabled);
+        injectedFailure = null;
+        assert(lc('fields').hidden && lc('retry').hidden && !lc('key').value && !lc('subject').value, 'expired session clears registration');
+        assert(lc('status').querySelector('a').getAttribute('href') === '/admin/login', 'owner sign-in recovery');
+        await dismiss();
+        await upload(config);
         assert(!lc('fields').hidden && !lc('confirm').checked, 'fresh import review');
         lc('confirm').click(); lc('next').click(); lc('alias').value = 'browser_copy';
         lc('subject').value = 'import-account'; lc('submit').click();

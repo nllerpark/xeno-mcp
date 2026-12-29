@@ -124,6 +124,7 @@ export async function graphAccessTrace(send: (request: Request) => Promise<Respo
     expectedVersion: conn.credentialVersion, expectedGeneration: conn.connectionGeneration, accessToken
   });
   expect((await read(await replace(todo, token("different")), 403)).error).toBe("provider_subject_mismatch");
+  expect((await read(await replace(todo, token("ambiguous")), 502)).error).toBe("graph_probe_failed");
   const waitForProbe = async () => {
     for (let i = 0; i < 80; i++) {
       if ((await set()).accessInFlight) return;

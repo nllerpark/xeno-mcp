@@ -303,9 +303,19 @@ describe("Declarative Zotero 7-Tool Write Parity vs Dedicated Baseline", () => {
     );
 
     // Tool listing parity (exact same 7 tool names!)
-    const dTools = (await dClient.listTools()).tools.map((t) => t.name).sort();
-    const cTools = (await cClient.listTools()).tools.map((t) => t.name).sort();
+    const dedicatedTools = (await dClient.listTools()).tools;
+    const compiledTools = (await cClient.listTools()).tools;
+    const dTools = dedicatedTools.map((t) => t.name).sort();
+    const cTools = compiledTools.map((t) => t.name).sort();
     expect(cTools).toEqual(dTools);
+    const readTools = new Set(["zotero_search_items", "zotero_list_collections", "zotero_get_item"]);
+    for (const tool of [...dedicatedTools, ...compiledTools]) {
+      if (readTools.has(tool.name)) {
+        expect(tool.annotations).toMatchObject({ readOnlyHint: true, destructiveHint: false });
+      } else {
+        expect(tool.annotations?.readOnlyHint).not.toBe(true);
+      }
+    }
 
     // 1. create_item parity (batch payload defaults + 32-hex Zotero-Write-Token + output shape)
     const createArgs = { itemType: "book", title: "Trusted Extensions", tags: ["formal", "xeno"] };

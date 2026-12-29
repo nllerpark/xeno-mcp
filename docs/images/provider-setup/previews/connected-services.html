@@ -183,6 +183,7 @@ dialog { width:min(94vw,38rem); max-height:90vh; max-height:90dvh; padding:0; ov
 dialog[open] { display:flex; flex-direction:column }
 dialog header { padding:1rem 1.2rem; border-bottom:1px solid var(--line) }
 #lc-close { float:right; margin-left:.65rem }
+#lc-retry { margin-top:1rem }
 #lc-content { padding:.2rem 1.2rem 1.3rem; overflow-y:auto; overscroll-behavior:contain }
 #lc-destination { display:block; margin:.3rem 0; padding:.6rem }
 .lc-contract { border:0; padding:0; margin:1rem 0 }
@@ -216,6 +217,9 @@ dialog [data-graph-device] { border:0; border-radius:0; overflow-y:auto }
   .connection-grid,.provider-grid { grid-template-columns:minmax(0,1fr) }
 }
 @media(max-width:470px) {
+  #lc-panel header { padding:.85rem }
+  #lc-content { padding-inline:.85rem }
+  #lc-panel .actions > button,#lc-download,#lc-retry { width:100%; justify-content:center }
   .filters { grid-template-columns:minmax(0,1fr) }
   .search-shortcut { display:none }
   .metadata { grid-template-columns:minmax(0,1fr); gap:.1rem }
@@ -223,6 +227,10 @@ dialog [data-graph-device] { border:0; border-radius:0; overflow-y:auto }
   .activity-list li { display:block }
   .activity-list time { display:block }
   .imports { display:block }
+}
+@media(max-height:480px) {
+  #lc-panel[open] { display:block; overflow-y:auto; overscroll-behavior:contain }
+  #lc-content { overflow:visible }
 }
 </style>
 </head>
@@ -234,6 +242,7 @@ dialog [data-graph-device] { border:0; border-radius:0; overflow-y:auto }
 <span class="capture-label">Example instance</span></div></header>
 <div class="shell workspace"><nav class="workspace-nav" aria-label="Administration"><ul>
 <li><a href="#connections">Connections</a></li><li><a href="#activity">Activity</a></li>
+<li><a href="#client-access">XENO client access</a></li>
 <li><a href="#deployment">Deployment</a></li><li><a href="#security">Security</a></li>
 
 </ul></nav><main id="main-content" class="workspace-main" tabindex="-1"><header class="page-heading">
@@ -243,7 +252,7 @@ dialog [data-graph-device] { border:0; border-radius:0; overflow-y:auto }
 <section class="workspace-section" id="connections" aria-labelledby="service-title" tabindex="-1">
 <div class="heading"><div><h2 id="service-title">Connected Services (2)</h2>
 <p class="muted">Manage provider accounts and the scopes available to MCP clients.</p></div>
-<a href="/admin/connections/providers">Connect a provider account</a></div>
+<div class="actions"><a href="/admin/connections/providers">Connect a provider account</a><a href="/admin/connections/academic">Add Academic Search</a><a href="/admin/connections/provider-settings">Provider settings</a></div></div>
 <div class="filters">
 <label for="lc-search"><span class="search-label">Search connections <kbd class="search-shortcut" aria-hidden="true" hidden></kbd></span>
 <input type="search" id="lc-search" autocomplete="off" placeholder="Service, alias or account"></label>
@@ -381,7 +390,7 @@ dialog [data-graph-device] { border:0; border-radius:0; overflow-y:auto }
     <p>Reviews expire in five minutes. Applying this version ends existing MCP access for this connection. Reconnect and authorize your MCP clients again.</p>
     <label class="lc-check"><input type="checkbox" id="lc-contract-confirm"> I approve the reviewed changes.</label>
     <label class="lc-check" id="lc-contract-writes"><input type="checkbox" id="lc-contract-write"> I approve the listed writes.</label>
-    <label class="lc-check" id="lc-contract-deletes"><input type="checkbox" id="lc-contract-delete"> I separately approve the listed DELETE operations, which may permanently remove data.</label>
+    <label class="lc-check" id="lc-contract-deletes"><input type="checkbox" id="lc-contract-delete"> I separately approve the listed DELETE or custom operations, which may permanently remove data.</label>
     <div class="actions">
       <button type="button" class="secondary" id="lc-contract-back">Back</button>
       <button type="button" class="primary" id="lc-contract-apply" disabled>Apply changes</button>
@@ -389,8 +398,10 @@ dialog [data-graph-device] { border:0; border-radius:0; overflow-y:auto }
   </div>
 </fieldset>
 
+    <button type="button" id="lc-retry" class="primary" hidden>Review again</button>
     <div id="lc-export" hidden>
-      <p>XENO checks the download for known connection credentials. Review paths and schema values for other private data before sharing.</p>
+      <p>This file contains the API configuration only. It excludes credentials, account identity and MCP grants.</p>
+      <p class="lc-hint">Review paths and schema values for other private data before sharing. Import requires a new connection.</p>
       <a class="lc-link" id="lc-download" download="xeno-connection-v1.json">Download JSON</a>
     </div>
     <div id="lc-fields" hidden>
@@ -399,9 +410,10 @@ dialog [data-graph-device] { border:0; border-radius:0; overflow-y:auto }
         <strong>Destination</strong> <code id="lc-destination"></code>
         <details open><summary id="lc-operation-count"></summary><ul id="lc-operations" tabindex="0"></ul></details>
         <details><summary>Inspect configuration</summary><pre id="lc-spec" tabindex="0"></pre></details>
+        <p class="lc-hint">This review lasts five minutes. Credentials, account details and MCP grants stay with the original connection.</p>
         <label class="lc-check"><input type="checkbox" id="lc-confirm"> I approve the destination and listed operations.</label>
         <label class="lc-check" id="lc-writes"><input type="checkbox" id="lc-write"> Allow the listed writes.</label>
-        <label class="lc-check" id="lc-deletes"><input type="checkbox" id="lc-delete"> Allow DELETE operations that may permanently remove data.</label>
+        <label class="lc-check" id="lc-deletes"><input type="checkbox" id="lc-delete"> Allow DELETE or custom operations that may permanently remove data.</label>
         <div class="actions"><button type="button" class="primary" id="lc-next">Continue</button></div>
       </div>
       <div id="lc-auth" hidden>
@@ -412,6 +424,7 @@ dialog [data-graph-device] { border:0; border-radius:0; overflow-y:auto }
           <span class="lc-hint">For your reference only. This label cannot verify the account.</span></label>
         </div>
       <p id="lc-warning" class="warn"></p>
+      <p id="lc-zotero-settings" hidden>OAuth is unconfigured for this provider. <a href="/admin/connections/provider-settings#settings-zotero">Set up OAuth</a></p>
       <label id="lc-password"><span id="lc-key-label"></span><input id="lc-key" type="password" maxlength="4096" autocomplete="new-password" spellcheck="false"></label>
       <div class="actions">
         <button class="secondary" type="button" id="lc-back">Back</button>
@@ -491,6 +504,16 @@ dialog [data-graph-device] { border:0; border-radius:0; overflow-y:auto }
 <h2 id="activity-title">Connection activity</h2>
 <p class="muted">Most recent change recorded for each connection shown.</p>
 <ul class="activity-list" role="list"><li><a href="#conn_0000000000000002" data-activity-connection>Microsoft To Do <span class="muted">· demo_todo</span></a><time datetime="2026-12-20T14:30:00.000Z">Dec 20, 2026, 2:30 PM UTC</time></li><li><a href="#conn_0000000000000001" data-activity-connection>Zotero personal library <span class="muted">· demo_zotero</span></a><time datetime="2026-12-18T14:30:00.000Z">Dec 18, 2026, 2:30 PM UTC</time></li></ul>
+</section>
+<section class="workspace-section" id="client-access" aria-labelledby="client-access-title" tabindex="-1">
+<h2 id="client-access-title">XENO client access</h2>
+<p>When your AI app or MCP client asks you to sign in again, start the reconnect in that client. This authorizes the client to use XENO. Provider sign-in is separate.</p>
+<ol>
+<li>Keep the same resource. For one connection, copy its MCP endpoint from <strong>Details &amp; access</strong>. For unified access, use <code>https://example.invalid/mcp</code>.</li>
+<li>After a domain change, update the endpoint and re-register the client. If it remembers the old registration, remove that saved XENO entry and add it again.</li>
+<li>Choose reconnect in the client. Sign in to XENO when prompted. Check the client, resource and scopes on the consent page before approving.</li>
+</ol>
+<p>If a write was interrupted, check its outcome before retrying. Use <strong>Reconnect</strong> on a service card only when the provider needs attention.</p>
 </section>
 <section class="workspace-section" id="deployment" aria-labelledby="deployment-title" tabindex="-1">
 <h2 id="deployment-title">Deployment</h2>

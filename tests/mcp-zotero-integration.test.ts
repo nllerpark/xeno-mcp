@@ -274,6 +274,14 @@ describe("MCP Streamable HTTP + Zotero Adapter Integration", () => {
 
     const toolsRes = await client.listTools();
     const names = toolsRes.tools.map((t) => t.name).sort();
+    const readTools = new Set(["zotero_search_items", "zotero_list_collections", "zotero_get_item"]);
+    for (const tool of toolsRes.tools) {
+      if (readTools.has(tool.name)) {
+        expect(tool.annotations).toMatchObject({ readOnlyHint: true, destructiveHint: false });
+      } else {
+        expect(tool.annotations?.readOnlyHint).not.toBe(true);
+      }
+    }
     expect(names).toEqual([
       "zotero_create_item",
       "zotero_create_note",
@@ -325,8 +333,9 @@ describe("MCP Streamable HTTP + Zotero Adapter Integration", () => {
       arguments: { itemKey: "ITEM0001", expectedVersion: 5, title: "Updated Title" }
     });
     expect(updateRes.isError).toBeFalsy();
-    const updateJson = JSON.parse((updateRes.content as Array<{ text: string }>)[0]!.text) as { newVersion: number };
-    expect(updateJson.newVersion).toBe(6);
+    const updateJson = JSON.parse((updateRes.content as Array<{ text: string }>)[0]!.text) as { newVersion: null; responseVersion: number };
+    expect(updateJson.newVersion).toBeNull();
+    expect(updateJson.responseVersion).toBe(6);
 
     // Write: create note + update note
     const noteRes = await client.callTool({

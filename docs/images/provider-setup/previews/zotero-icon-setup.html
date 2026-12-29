@@ -183,6 +183,7 @@ dialog { width:min(94vw,38rem); max-height:90vh; max-height:90dvh; padding:0; ov
 dialog[open] { display:flex; flex-direction:column }
 dialog header { padding:1rem 1.2rem; border-bottom:1px solid var(--line) }
 #lc-close { float:right; margin-left:.65rem }
+#lc-retry { margin-top:1rem }
 #lc-content { padding:.2rem 1.2rem 1.3rem; overflow-y:auto; overscroll-behavior:contain }
 #lc-destination { display:block; margin:.3rem 0; padding:.6rem }
 .lc-contract { border:0; padding:0; margin:1rem 0 }
@@ -216,6 +217,9 @@ dialog [data-graph-device] { border:0; border-radius:0; overflow-y:auto }
   .connection-grid,.provider-grid { grid-template-columns:minmax(0,1fr) }
 }
 @media(max-width:470px) {
+  #lc-panel header { padding:.85rem }
+  #lc-content { padding-inline:.85rem }
+  #lc-panel .actions > button,#lc-download,#lc-retry { width:100%; justify-content:center }
   .filters { grid-template-columns:minmax(0,1fr) }
   .search-shortcut { display:none }
   .metadata { grid-template-columns:minmax(0,1fr); gap:.1rem }
@@ -223,6 +227,10 @@ dialog [data-graph-device] { border:0; border-radius:0; overflow-y:auto }
   .activity-list li { display:block }
   .activity-list time { display:block }
   .imports { display:block }
+}
+@media(max-height:480px) {
+  #lc-panel[open] { display:block; overflow-y:auto; overscroll-behavior:contain }
+  #lc-content { overflow:visible }
 }
 </style>
 </head>

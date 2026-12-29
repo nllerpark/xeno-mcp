@@ -27,16 +27,16 @@ Open **Edit API specification** to inspect a replacement specification, approve 
 1. Choose **Duplicate** beside the source, or select a XENO JSON export under **Import connection configuration**.
 2. Review the exact HTTPS destination, authentication method, tools and effects. Inspect the configuration to see request and response constraints. Only continue if you trust the destination with the new credential. Approve writes and destructive deletes separately.
 3. Check the suggested unused alias or enter your own. For generic APIs, enter a fresh account label. This label is for display and cannot establish account ownership.
-4. Supply a key or token in the password field, or sign in with the managed provider. Public APIs with no authentication have no credential field. Back clears the credential. Registration requires a current review, which expires in five minutes. Reopen the wizard after the file changes or you sign in again.
+4. Supply a fresh key or token in the password field, or sign in with the managed provider. Public APIs with no authentication have no credential field. **Back** clears the credential. A review expires after five minutes. Choose **Review again** to recheck the original connection or selected file, then approve the operations and enter the account details again. If your administrator session expires, sign in and restart the action.
 5. Choose an optional icon, then check the new ID and authorize your MCP client. A timeout may occur after registration. Check the dashboard before retrying.
 
 For **Export configuration**, choose **Download JSON**. Treat the file as private. URLs, operation IDs, schema property names, enum values and other API literals may reveal business information or embedded secrets outside XENO's credential inventory. Keep secrets out of the specification and review the contents before sharing. Import still requires fresh account setup.
 
 ### Reauthenticate
 
-For Microsoft To Do and OneNote, sign in through the configured app as the original account. The verified issuer, subject, app and selected profile must match. For Zotero personal reads, enter a key or use the configured OAuth application. XENO verifies the personal library through `/keys/current` and rechecks note access.
+For Microsoft To Do and OneNote, use the original sign-in method. Browser and device sign-in must match the verified issuer, subject, app and selected profile. For a manually supplied Access Token, XENO verifies the account through `/me` and checks read access to the selected profile. For Zotero personal reads, enter a key or use the configured OAuth application. XENO verifies the personal library through `/keys/current` and rechecks note access.
 
-For supported raw Authorization and bearer connections, the existing contract must include the provider's approved, parameterless account read. Both the stored and new credentials must still identify the same account. Rotate before revoking the old key. The old key remains with the provider until you revoke it there.
+For imported APIs, XENO can verify ClickUp raw Authorization keys through `GET https://api.clickup.com/api/v2/user` and GitHub bearer tokens through `GET https://api.github.com/user`. The existing contract must include that approved, parameterless read. XENO calls it with each credential and requires the same numeric account ID in both responses. A matching account label or a similar operation on another host cannot establish identity. Rotate before revoking the old key. The old key remains with the provider until you revoke it there.
 
 An unknown identity endpoint, an unusable old key or an account mismatch requires an explicit new connection. Use **Duplicate**, verify its access and then decide whether to disable or delete the old connection. Reauthentication cannot enable a disabled connection. Ordinary OAuth refresh remains separate from reauthentication.
 
@@ -63,7 +63,7 @@ All routes below are same-origin JSON POSTs under `/admin/connections`, require 
 | `/{id}/export` | Send an empty object. Save just the UTF-8 string in `configuration`. |
 | `/{id}/duplicate` | Send an empty object. Receive the configuration, review summary and a temporary review value. |
 | `/config/review` | Send the exact file text in `configuration`. Receive the same review fields as Duplicate. |
-| `/config/register` | Submit the unmodified configuration and review, new alias and `confirm: true`. Include `approveWrites` and `approveDeletes` for applicable effects. Supply a new `providerSubject` label for generic APIs and a separate `credential` when required, or `oauth: true` for managed sign-in. |
-| `/{id}/reauthenticate` | Submit `expectedGeneration`, `expectedVersion` and either `credential` or `oauth: true`. No new account label is accepted. |
+| `/config/register` | Submit the unmodified configuration and review, new alias and `confirm: true`. Include `approveWrites` and `approveDeletes` for applicable effects. Supply a new `providerSubject` label for generic APIs and a separate `credential` when required. Managed profiles require fresh provider authentication. |
+| `/{id}/reauthenticate` | Submit `expectedGeneration`, `expectedVersion` and the authentication fields for the connection. No new account label is accepted. |
 
-Managed sign-in returns a provider location and a browser binding cookie. Registration or rotation finishes only at the verified callback. Keep review values inside the admin session. Never include them in files. See the [security audit](SECURITY.md#connection-lifecycle-audit).
+Use `credential` for API keys, bearer tokens and Zotero personal keys. Use `accessToken` for a manual Microsoft Graph token. Browser sign-in with `oauth: true` returns a provider location and a browser binding cookie and completes at the verified callback. Microsoft device sign-in with `oauth: true` and `device: true` returns a device challenge and completes after authorization and verification. Keep review values inside the admin session. Never include them in files. See the [security audit](SECURITY.md#connection-lifecycle-audit).

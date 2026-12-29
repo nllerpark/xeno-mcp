@@ -1,4 +1,4 @@
-import { isRecord } from "../../compiler/spec.js";
+import { isRecord, parseSpecDocument } from "../../compiler/spec.js";
 import { applyOutboundCredentialHeader } from "../../core/outbound-credentials.js";
 import type { HostEnvironment } from "../../core/host.js";
 import { XenoError } from "../../core/types.js";
@@ -19,7 +19,7 @@ export async function verifyZoteroPersonalKey(env: HostEnvironment, key: string,
   }
   let value: unknown;
   try {
-    if (res.bodyText.length < 65536) value = JSON.parse(res.bodyText);
+    if (res.bodyText.length < 65536) value = parseSpecDocument(res.bodyText, "json");
   } catch {
     // The key-info response may echo the API key.
   }

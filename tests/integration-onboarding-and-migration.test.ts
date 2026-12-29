@@ -179,6 +179,7 @@ async function configurationTrace(send: Send) {
   expect(JSON.parse(zConfig)).toEqual({ format: "xeno-connection", version: 1, kind: "managed", profile: "zotero" });
   const zRotate = (credential: string) => post(zPath + "/reauthenticate", { ...rotate, credential });
   expect((await zRotate("other_user")).status).toBe(403);
+  expect((await zRotate("ambiguous_user")).status).toBe(403);
   expect((await read(await zRotate("without_notes"))).connection).toMatchObject({ connectionId: zotero.connectionId, connectionGeneration: 2 });
   const zAuth = await post(zPath + "/reauthenticate", { expectedGeneration: 2, expectedVersion: 2, oauth: true });
   expect(new URL((await read(zAuth)).location).origin).toBe("https://www.zotero.org");

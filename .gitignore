@@ -28,3 +28,7 @@ xeno.domains.json
 *.domain-key.pem
 *.domain-recovery.json
 *.operator-tokens*
+
+# Python diagnostic and test bytecode caches
+__pycache__/
+*.py[cod]

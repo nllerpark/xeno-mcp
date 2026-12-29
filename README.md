@@ -81,6 +81,10 @@ Managed Microsoft connections also support an operator-configured browser author
 
 Use `/mcp` for tools from the connections authorized to a client, with alias-prefixed tool names, or use the connection-specific URL `/mcp/c/:connectionId` for a single connection. MCP uses stateless Streamable HTTP with JSON responses. XENO issues resource-bound OAuth tokens and checks the applicable grant on each call. The upstream credential stays in the instance. [Connection management](docs/CONNECTION_LIFECYCLE.md) · [Security contract](docs/SECURITY.md)
 
+## Diagnose a client connection
+
+Start with the running endpoint and the intended client's tool inventory. The [read-only diagnostic](docs/CONNECTIVITY_DIAGNOSTICS.md) separates resource metadata, complete MCP discovery, scopes, aliases, generations, provider replies and optional route/key-permission checks. It runs with Python 3.9+ on macOS, including Apple Silicon, and does not refresh credentials or change a deployment. [Connectivity proof boundaries](docs/CONNECTIVITY_FORMAL_VERIFICATION.md)
+
 ## Change a connection’s API contract
 
 On supported portable API connections, choose **Edit API specification** to review a replacement specification. The review shows operation, permission and schema changes. Confirm the exact candidate and approve writes and destructive deletes where required. The connection keeps its ID, alias, provider account, credential and MCP URL. A successful change advances the contract revision and authorization generation. Authorize MCP clients again for the new generation.
@@ -101,14 +105,16 @@ Install the repository’s Lean toolchain for the formal checks.
 
 ```sh
 npm ci
+npm run typecheck
 npm run build
 npm test
 npm run verify:lean
 npm run check:verified
 npm run templates:check
 npm run branding:check
+python3 -m unittest discover -s scripts -p 'test_xeno_readonly_diag.py' -v
 ```
 
-Run `node scripts/verify-local.mjs` to collect the local verification logs. The Lean models prove properties of selected authorization, contract, scheduling and state transitions under stated assumptions. The generated-artifact check compares checked-in TypeScript with fresh Lean output. Runtime tests exercise the Node SQLite and local Cloudflare workerd paths, including their integration with fixture providers. DNS, TLS, SDK behavior, storage durability and live provider responses have separate platform obligations and evidence. [Release verification](docs/BATCH_SAFETY.md) · [Host contracts](docs/HOST_CONTRACTS.md) · [Documentation](docs/INDEX.md)
+Run `node scripts/verify-local.mjs` to execute all of the gates above, check installed dependencies, perform the Worker dry run and collect local verification logs. The Lean models prove properties of selected authorization, contract, scheduling and state transitions under stated assumptions. The generated-artifact check compares checked-in TypeScript with fresh Lean output. Runtime tests exercise the Node SQLite and local Cloudflare workerd paths, including their integration with fixture providers. DNS, TLS, SDK behavior, storage durability and live provider responses have separate platform obligations and evidence. [Release verification](docs/BATCH_SAFETY.md) · [Host contracts](docs/HOST_CONTRACTS.md) · [Documentation](docs/INDEX.md)
 
 [BSD-3-Clause license](LICENSE)

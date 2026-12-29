@@ -334,6 +334,7 @@ export function fixtureHost(driver: SyncSqlDriver, wrapSecrets: (base: SecretSto
         if (url.pathname === "/v1.0/me") {
           if (bearer.endsWith("app-only")) return result({ message: bearer }, 400);
           if (bearer.endsWith("no-id")) return result({ id: null });
+          if (bearer.endsWith("ambiguous")) return { ...result({}), bodyText: '{"id":"other","id":"verified-Graph-user"}' };
           if (bearer.endsWith("reflect")) return result({ id: bearer });
           if (bearer.endsWith("redirect")) return result({}, 307, { Location: "https://untrusted.example/" });
           return result({ id: bearer.endsWith("different") ? "different-user" : "verified-Graph-user" });
@@ -381,6 +382,7 @@ export function fixtureHost(driver: SyncSqlDriver, wrapSecrets: (base: SecretSto
       if (key === "Bearer mock-gh" || key === "Bearer rotated-gh") return result({ id: 371 });
       if (key === "Bearer another-gh") return result({ id: 172 });
       if (key === "Bearer malformed-gh") return result({ id: "371" });
+      if (key === "Bearer ambiguous-gh") return { ...result({}), bodyText: '{"id":172,"id":371}' };
       return result({}, 401);
     }
     if (url.origin === "https://api.clickup.com" && url.pathname === "/api/v2/user" && req.method === "GET") {
@@ -451,6 +453,7 @@ export function fixtureHost(driver: SyncSqlDriver, wrapSecrets: (base: SecretSto
       const key = headers.get("zotero-api-key");
       if (url.pathname === "/keys/current") {
         stats.keyChecks++;
+        if (key === "ambiguous_user") return { ...result({}), bodyText: '{"userID":12346,"userID":12345,"access":{"user":{"library":true}}}' };
         return result({ key, userID: key === "other_user" ? 12346 : 12345,
           access: { user: { library: key !== "missing_library", notes: key === "with_notes" } } });
       }

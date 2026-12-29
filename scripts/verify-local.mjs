@@ -13,9 +13,15 @@ const output = join(root, "docs", "verification");
 mkdirSync(output, { recursive: true });
 const tasks = [
   ["dependencies", "npm", ["ls", "--depth=0"]],
+  ["typecheck", "npm", ["run", "typecheck"]],
   ["build", "npm", ["run", "build"]],
   ["tests", "npm", ["test"]],
-  ["formal", "bash", ["formal/verify.sh"]],
+  ["formal-gate-selftest", "node", ["scripts/verify-lean.mjs", "--self-test"]],
+  ["formal", "npm", ["run", "verify:lean"]],
+  ["generated", "npm", ["run", "check:verified"]],
+  ["templates", "npm", ["run", "templates:check"]],
+  ["branding", "npm", ["run", "branding:check"]],
+  ["diagnostics", "python3", ["-m", "unittest", "discover", "-s", "scripts", "-p", "test_xeno_readonly_diag.py", "-v"]],
   ["worker-dry-run", "npm", ["run", "worker:dry-run"]],
 ];
 const report = { node: process.version, startedAt: new Date().toISOString(), results: [] };
@@ -25,8 +31,8 @@ for (const [name, command, args] of tasks) {
     cwd: root,
     encoding: "utf8",
     env: { ...process.env, CI: "true" },
-    timeout: 180_000,
-    maxBuffer: 8 * 1024 * 1024,
+    timeout: 600_000,
+    maxBuffer: 16 * 1024 * 1024,
   });
   const log = [
     "$ " + [command, ...args].join(" "),

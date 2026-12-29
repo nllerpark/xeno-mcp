@@ -34,6 +34,7 @@ import {
 } from "../core/outbound-credentials.js";
 import type { UpstreamOAuth2Manager } from "../core/upstream-oauth2.js";
 import { ZoteroBackoffState, ZoteroRateLimitError, parseRetrySeconds } from "../services/zotero/client.js";
+import { zoteroUpdateReceipt } from "../services/zotero/results.js";
 import type { CompiledOperationIR, CompiledServiceIR, TrustedOperationExtension } from "./ir.js";
 import { buildOperationInputShape, compiledSchemaToZod } from "./schema.js";
 import { DispatchCapabilityMachine } from "../verified/effect-runtime.js";
@@ -556,6 +557,8 @@ export class CompiledApiServiceAdapter implements ServiceAdapter {
         {
           title: op.operationId,
           description: op.description,
+          ...(this.ir.serviceId === "zotero" && op.effect === "read" && op.method === "GET"
+            ? { annotations: { readOnlyHint: true, destructiveHint: false } } : {}),
           inputSchema: strictValidator
         },
         async (rawArgs) => {
@@ -911,10 +914,9 @@ export class CompiledApiServiceAdapter implements ServiceAdapter {
                 return jsonToolResult({ library, createdKey: first.key, version });
               }
               const itemKey = String((parsed.data as Record<string, unknown>).itemKey);
-              const vHeader = res.headers.get("last-modified-version");
-              const newVersion = vHeader !== null && /^\d+$/.test(vHeader) ? Number(vHeader) : null;
-              assertNoRawAuthorizationEcho(newVersion, rawAuthorizationKey);
-              return jsonToolResult({ library, itemKey, newVersion });
+              const receipt = zoteroUpdateReceipt(library, itemKey, res.headers);
+              assertNoRawAuthorizationEcho(receipt, rawAuthorizationKey);
+              return jsonToolResult(receipt);
             }
 
             let data: unknown = null;

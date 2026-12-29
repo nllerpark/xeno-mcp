@@ -33,9 +33,11 @@ The transport sends at most one request per selected provider, with an eight-sec
 
 XENO honors `Retry-After` and uses a 60-second cooldown for HTTP 429 without a usable hint. An OpenAlex 429 can include an allowlisted `rateLimitReason`. If OpenAlex reports `daily_budget` or zero daily remaining, XENO also considers `X-RateLimit-Reset` as seconds until that caller’s daily refill and uses the longer valid wait. The OpenAlex rate-limit report and shared ledger use the same cooldown deadline. Requests have no automatic retries. [OpenAlex authentication and rate limits](https://help.openalex.org/api/authentication/) · [OpenAlex error handling](https://help.openalex.org/api/errors/)
 
-## Completion and deployment
+## Local smoke and deployed-session verification
 
-See [the completion and deployment report](SCHOLARLY_SEARCH.md) for the later actual HTTP MCP smoke, final provider results, and deployed version. The opt-in `node scripts/academic-mcp-live-smoke.mjs --live` command uses isolated local test authorization with real public provider APIs; it does not use a deployed owner's session.
+The [Scholarly Search report](SCHOLARLY_SEARCH.md) records the December 23, 2026 local HTTP MCP smoke and its provider results. That integration did not deploy a Worker. The opt-in `node scripts/academic-mcp-live-smoke.mjs --live` command uses isolated local test authorization with real public provider APIs; it does not use a deployed owner's session.
+
+For an actual client connection problem, use [deployed-session diagnostics](CONNECTIVITY_DIAGNOSTICS.md) to distinguish the serving route, complete `tools/list`, client scopes, aliases, connection generations and provider responses. A historical local HTTP 200 does not prove the deployed client's authorization. Discover the deployed schema before calling a search: older deployments can use nested query arguments while this managed implementation uses the flat contract above.
 
 ## Prior live smoke
 

@@ -1,6 +1,6 @@
 import { IMPORT_VAULT_SECRET_REF } from "../../compiler/compile.js";
 import type { CompiledOperationIR, CompilerPolicy } from "../../compiler/ir.js";
-import { isRecord } from "../../compiler/spec.js";
+import { isRecord, parseSpecDocument } from "../../compiler/spec.js";
 import type { ServiceConnectionRecord } from "../../core/control-plane-store.js";
 import type { HostEnvironment } from "../../core/host.js";
 import { applyOutboundCredentialHeader, assertNoRawAuthorizationEcho } from "../../core/outbound-credentials.js";
@@ -68,7 +68,7 @@ export async function verifyGraphAccessToken(env: HostEnvironment, profile: Grap
       const res = await transport.send({ url: MS_GRAPH_ORIGIN + path + query, method: "GET", headers, timeoutMs: 10000 });
       if (res.status >= 500 || res.status === 429) throw new Error();
       if (res.status !== 200) return null;
-      const data: unknown = JSON.parse(res.bodyText);
+      const data = parseSpecDocument(res.bodyText, "json");
       assertNoRawAuthorizationEcho(data, token);
       return data;
     } catch {
